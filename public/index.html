@@ -90,6 +90,8 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
 .ppnote{font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:8px}
 footer{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:14px;color:var(--mute);display:flex;gap:18px;flex-wrap:wrap}
 footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+.who-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.who-pick .btn{min-height:48px;font-size:16px;padding:10px 18px}
 .hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
@@ -500,7 +502,7 @@ function render(){
     const price = priceOf(o);
     const meRow = mine.includes(o);
     let acts = '';
-    if (!host && !meRow && !paid && !o.byHost && !claimed) acts += `<button class="linkbtn" data-act="claim" data-id="${esc(o.id)}">Das bin ich</button>`;
+    if (!host && !meRow && !paid && !o.byHost && !claimed) acts += `<button class="btn sm sec" data-act="claim" data-id="${esc(o.id)}">Das bin ich</button>`;
     if (host && !o.byHost) acts += `<button class="btn sm ${paid ? 'sec' : 'ok'}" data-act="togglePaid" data-id="${esc(o.id)}" data-val="${paid ? 0 : 1}">${paid ? 'Doch nicht bezahlt' : 'Bezahlt ✓'}</button>`;
     if (host || (o.mine && !paid && !l.closed)) acts += `<button class="btn sm sec" data-act="del" data-id="${esc(o.id)}">Löschen</button>`;
     return `<li class="it ${st}"><span class="st"></span>
@@ -514,8 +516,16 @@ function render(){
 function renderPay(){
   const c = $('#payCard'), l = L();
   const rows = isHost() ? [] : myRows();
-  c.classList.toggle('hide', !rows.length);
-  if (!rows.length) return;
+  if (!rows.length) {
+    const cand = isHost() ? [] : orders().filter(o => !o.byHost && !o.paid);
+    c.classList.toggle('hide', !cand.length);
+    c.classList.remove('done');
+    if (cand.length) c.innerHTML = `<b style="font-size:20px">Wer bist du?</b>
+      <p class="small mute" style="margin:4px 0 0">Tipp auf deinen Namen. Dann siehst du deinen Betrag und kannst direkt bezahlen.${L().closed ? '' : ' Nicht dabei? Dann trag dich unten ein.'}</p>
+      <div class="who-pick">${cand.map(o => `<button class="btn sec" data-act="claim" data-id="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>`;
+    return;
+  }
+  c.classList.remove('hide');
   const fin = isFinal(), open = rows.filter(o => !o.paid);
   c.classList.toggle('done', !open.length);
   const intro = !open.length ? '<b>Alles bezahlt – danke!</b>'
