@@ -101,13 +101,31 @@ export async function handle(input, store) {
     return view(store, lid, L, tok, admin);
   }
 
+  if (act === 'addMany') {
+    if (!admin) fail('Nur die auslegende Person darf das', 403);
+    if (L.kind !== 'cook') fail('Nur bei Koch-Listen möglich');
+    if (L.closed) fail('Die Liste ist geschlossen');
+    const names = (Array.isArray(input.names) ? input.names : []).map(n => str(n, 40)).filter(Boolean).slice(0, 50);
+    if (!names.length) fail('Bitte Namen eingeben');
+    const { blobs } = await store.list({ prefix: `order/${lid}/` });
+    if (blobs.length + names.length > MAX_ORDERS) fail('Die Liste ist voll');
+    const t = Date.now();
+    for (let i = 0; i < names.length; i++) {
+      const id = rid(8);
+      await store.setJSON(orderKey(lid, id), { id, tok: h(tok), name: names[i], item: '1 Portion', note: '', price: 0, qty: 1,
+        reported: false, paid: false, byHost: false, created: t + i });
+    }
+    await touch(store, lid, L);
+    return view(store, lid, L, tok, admin);
+  }
+
   if (act === 'report' || act === 'del' || act === 'paid') {
     const oid = String(input.oid ?? ''); if (!/^[a-z0-9]{8}$/.test(oid)) fail('Eintrag nicht gefunden', 404);
     const o = await store.get(orderKey(lid, oid), { type: 'json' });
     if (!o) fail('Eintrag nicht gefunden', 404);
     const mine = same(o.tok, h(tok));
     if (act === 'paid') { if (!admin) fail('Nur die auslegende Person darf das', 403); await store.setJSON(orderKey(lid, oid), { ...o, paid: !!input.val }); }
-    if (act === 'report') { if (!mine) fail('Nicht dein Eintrag', 403); await store.setJSON(orderKey(lid, oid), { ...o, reported: true }); }
+    if (act === 'report') { if (o.paid) fail('Schon bezahlt'); await store.setJSON(orderKey(lid, oid), { ...o, reported: true }); }
     if (act === 'del') {
       if (!admin && !(mine && !o.paid)) fail('Löschen nicht erlaubt', 403);
       if (!admin && L.closed) fail('Die Liste ist geschlossen');

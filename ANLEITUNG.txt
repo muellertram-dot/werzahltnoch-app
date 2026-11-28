@@ -1,0 +1,74 @@
+WER ZAHLT NOCH? – Netlify-Version
+=================================
+
+Inhalt
+  public/index.html                    die App (Oberfläche)
+  netlify/functions/api/api.mjs        Server-Teil, läuft als Netlify Function unter /api
+  netlify/functions/api/core.mjs       Logik (Listen, Bestellungen, Rechte)
+  netlify.toml, package.json           Einstellungen für Netlify
+
+Gespeichert wird in "Netlify Blobs" – das ist bei jeder Netlify-Seite automatisch
+dabei, keine Datenbank und kein Extra-Konto nötig.
+
+WICHTIG: Einfaches Drag-and-drop des Ordners auf netlify.com reicht NICHT – dabei
+wird nur die Oberfläche veröffentlicht, nicht der Server-Teil. Nutzt Weg A oder B.
+
+
+Weg A – über GitHub (empfohlen, ohne Kommandozeile)
+---------------------------------------------------
+1. Kostenloses Konto bei github.com anlegen (falls noch keins).
+2. Neues Repository erstellen, z. B. "wer-zahlt-noch" (privat ist ok).
+3. "uploading an existing file" anklicken und den INHALT dieses Ordners
+   hochladen (public, netlify, netlify.toml, package.json …), dann "Commit changes".
+   Hinweis: Ordner per Drag-and-drop ins Browserfenster ziehen, damit die
+   Unterordner erhalten bleiben.
+4. Auf app.netlify.com: "Add new project" -> "Import an existing project" -> GitHub
+   -> Repository auswählen.
+5. Die Einstellungen kommen aus netlify.toml. Einfach "Deploy" klicken.
+6. Nach 1–2 Minuten ist die App unter https://<name>.netlify.app erreichbar.
+   Den Namen kann man unter "Project configuration" -> "Change project name" ändern,
+   z. B. lsv-wer-zahlt-noch.netlify.app.
+
+Änderungen später: Datei im GitHub-Repository bearbeiten -> Netlify veröffentlicht
+automatisch neu.
+
+
+Weg B – mit der Netlify-Kommandozeile (wenn Node.js installiert ist)
+--------------------------------------------------------------------
+Im Ordner ein Terminal öffnen und ausführen:
+  npm install
+  npx netlify-cli login
+  npx netlify-cli deploy --prod
+Beim ersten Mal "Create & configure a new project" wählen, Publish-Ordner: public
+
+
+Testen
+------
+App öffnen -> Liste anlegen -> Link auf einem zweiten Handy öffnen -> eintragen.
+Wenn beim Erstellen "Server nicht erreichbar" kommt, ist der Server-Teil nicht mit
+veröffentlicht worden (siehe WICHTIG oben). Fehlermeldungen findet man in Netlify
+unter "Logs" -> "Functions" -> "api".
+
+
+So funktioniert's
+-----------------
+- Wer das Geld auslegt, erstellt die Liste. Das Gerät merkt sich, dass es die Liste
+  verwalten darf. Für ein zweites Gerät gibt es unter "Verwaltung" einen
+  Verwaltungslink (nicht in die Gruppe schicken!).
+- Alle anderen öffnen Link oder QR-Code und tragen sich mit Namen ein – ohne Konto.
+  Löschen und "Hab bezahlt" geht nur auf dem Gerät, mit dem man sich eingetragen hat.
+- Grün wird ein Eintrag, wenn die auslegende Person "Bezahlt" tippt.
+- Wer den Browser-Speicher löscht, verliert die Rechte an seinen Einträgen/Listen.
+
+
+Kosten & Daten
+--------------
+- Der kostenlose Netlify-Plan reicht für einen Verein normalerweise locker. Die
+  offene Liste fragt alle 6 Sekunden nach Neuigkeiten, aber nur solange sie im
+  Vordergrund geöffnet ist. Den Verbrauch seht ihr in Netlify unter "Usage".
+- Gespeichert werden nur Listentitel, Namen, Bestellungen, Beträge und der
+  PayPal.me-Name. Listen ohne Änderung werden nach 90 Tagen gelöscht
+  (KEEP_DAYS in core.mjs).
+- Netlify ist ein US-Anbieter. Für einen Verein ggf. im Datenschutzhinweis erwähnen.
+- Schrift (Google Fonts) und QR-Code (cdnjs) werden von außen geladen. Wer das nicht
+  möchte, entfernt die beiden Zeilen im <head> von public/index.html.

@@ -33,8 +33,8 @@ p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:14px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px clamp(14px,3vw,22px);margin-bottom:14px}
 label{display:block;font-size:14px;font-weight:500;margin:12px 0 5px}
-input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:46px}
-input:focus,button:focus-visible,a.btn:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:46px}
+input:focus,textarea:focus,button:focus-visible,a.btn:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 .row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
 .btn{display:inline-flex;text-align:center;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:500;min-height:44px;padding:9px 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
@@ -67,6 +67,12 @@ ul.items{list-style:none;margin:0;padding:0}
 .empty{color:var(--mute);padding:14px 0}
 .back{display:inline-block;color:var(--mute);text-decoration:none;margin-bottom:16px;min-height:44px;padding:10px 0}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.paycard{border:2px solid var(--red)}.paycard.done{border-color:var(--ok)}
+.payrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}
+.payrow:first-of-type{border-top:0}.payrow .big{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pending{color:var(--rep);font-weight:700}
+textarea{min-height:120px;resize:vertical;line-height:1.4}
+.linkbtn{background:none;border:0;padding:6px 0;color:var(--red);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:40px}
 .hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
@@ -117,6 +123,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <a href="./" class="back" data-act="home">← Alle Listen</a>
   <div class="bon" id="lvHead"><div class="empty">Liste wird geladen …</div></div>
 
+  <div class="card paycard hide" id="payCard"></div>
+
   <div class="card hide" id="shareCard">
     <div class="share">
       <div id="qr"></div>
@@ -144,6 +152,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <div class="card" id="orderCard">
     <h2 style="margin-top:0" id="ofTitle">Meine Bestellung</h2>
     <form id="orderForm" autocomplete="off">
+      <div class="acts hide" id="selfWrap" style="margin:0 0 4px"><button class="btn sm sec" type="button" data-act="addSelf" id="selfBtn">+ Mich selbst eintragen</button></div>
       <label for="oName">Name</label>
       <input id="oName" maxlength="40" required placeholder="Dein Name (oder der von jemand anderem)">
       <div id="ofOrder">
@@ -164,6 +173,14 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
       </div>
       <div class="acts"><button class="btn" type="submit" id="oBtn">Eintragen</button></div>
     </form>
+    <div id="multiWrap" class="hide">
+      <details style="margin-top:12px">
+        <summary>Mehrere Leute auf einmal eintragen</summary>
+        <label for="mNames">Ein Name pro Zeile (je 1 Portion)</label>
+        <textarea id="mNames" maxlength="2000" placeholder="Lea&#10;Tom&#10;Max"></textarea>
+        <div class="acts"><button class="btn" type="button" data-act="addMany" id="mBtn">Alle eintragen</button></div>
+      </details>
+    </div>
   </div>
 
   <h2>Bestellungen</h2>
@@ -264,6 +281,15 @@ const isCook = () => L() && L().kind === 'cook';
 const hasTotal = () => isCook() && typeof L().total === 'number' && L().total > 0;
 const qtyOf = o => Math.max(1, parseInt(o.qty, 10) || 1);
 const sumQty = () => orders().reduce((a, o) => a + qtyOf(o), 0);
+const isFinal = () => !isCook() || (L().closed && hasTotal());
+const claimKey = () => 'claim-' + cur.lid;
+function myRows(){
+  const os = orders(), c = ls.get(claimKey(), []);
+  let r = os.filter(o => o.mine || c.includes(o.id));
+  const n = norm(ls.get('name', ''));
+  if (!isHost() && n) { const m = os.filter(o => norm(o.name) === n && !r.includes(o)); if (m.length === 1) r.push(m[0]); }
+  return r.filter(o => !o.byHost);
+}
 const priceOf = o => { if (!isCook()) return +o.price || 0; const q = sumQty(); return hasTotal() && q ? Math.round(L().total * qtyOf(o) / q * 100) / 100 : 0; };
 
 function go(lid){ history.pushState(null, '', lid ? `?l=${lid}` : baseUrl()); route(); }
@@ -302,6 +328,7 @@ function firstRender(){
     const url = shareUrl(cur.lid);
     $('#shareLink').textContent = url;
     $('#adminLink').textContent = `${url}&k=${adminFor(cur.lid)}`;
+    $('#oName').value = ''; $('#oName').placeholder = 'Name der Person, dann Enter';
     try { new QRCode($('#qr'), { text:url, width:160, height:160, correctLevel: QRCode.CorrectLevel.M }); } catch(e) { $('#qr').classList.add('hide'); }
   }
 }
@@ -313,7 +340,10 @@ function render(){
   $('#hostCard').classList.toggle('hide', !host);
   $('#ofOrder').classList.toggle('hide', cook);
   $('#ofCook').classList.toggle('hide', !cook);
-  $('#ofTitle').textContent = cook ? 'Ich esse mit' : 'Bestellung eintragen';
+  $('#ofTitle').textContent = host ? (cook ? 'Leute eintragen' : 'Bestellung eintragen') : (cook ? 'Ich esse mit' : 'Bestellung eintragen');
+  $('#selfWrap').classList.toggle('hide', !host || orders().some(o => o.byHost));
+  $('#selfBtn').textContent = `+ Mich selbst eintragen (${l.host})`;
+  $('#multiWrap').classList.toggle('hide', !(host && cook));
   $('#orderCard').classList.toggle('hide', l.closed);
   $('#totalForm').classList.toggle('hide', !(host && cook));
   if (host && cook && document.activeElement !== $('#hTotal')) $('#hTotal').value = hasTotal() ? l.total.toFixed(2).replace('.', ',') : '';
@@ -323,45 +353,76 @@ function render(){
   const total = hasTotal() ? l.total : os.reduce((a, o) => a + priceOf(o), 0);
   const paidSum = os.filter(o => o.paid).reduce((a, o) => a + priceOf(o), 0);
   const pct = total > 0 ? Math.min(100, Math.round(paidSum / total * 100)) : 0;
-  $('#lvHead').innerHTML = `
-    <span class="kind">${cook ? 'Gekocht für alle' : 'Sammelbestellung'}${l.closed ? ' · geschlossen' : ''}</span>
-    <h1>${esc(l.title)}</h1>
-    <p class="mute">Ausgelegt von ${esc(host ? 'dir' : l.host)}${l.paypal ? ' · PayPal: ' + esc(l.paypal) : ''}</p>
+  const fin = isFinal();
+  const tot = fin ? `
     <div class="tot">
       <div><b>${esc(eur(total))}</b><span>gesamt · ${os.length} ${os.length === 1 ? 'Eintrag' : 'Einträge'}</span></div>
       <div><b style="color:var(--ok)">${esc(eur(paidSum))}</b><span>bezahlt</span></div>
       <div><b style="color:var(--red)">${esc(eur(Math.max(0, total - paidSum)))}</b><span>noch offen</span></div>
     </div>
-    <div class="bar" role="img" aria-label="${pct} Prozent bezahlt"><i style="width:${pct}%"></i></div>`;
+    <div class="bar" role="img" aria-label="${pct} Prozent bezahlt"><i style="width:${pct}%"></i></div>` : `
+    <div class="tot">
+      <div><b>${hasTotal() ? esc(eur(l.total)) : '<span class="pending">folgt</span>'}</b><span>Gesamtbetrag</span></div>
+      <div><b>${q}</b><span>${q === 1 ? 'Portion' : 'Portionen'} eingetragen</span></div>
+      <div><b class="pending">folgt</b><span>Preis pro Person</span></div>
+    </div>`;
+  $('#lvHead').innerHTML = `
+    <span class="kind">${cook ? 'Gekocht für alle' : 'Sammelbestellung'}${l.closed ? ' · geschlossen' : ''}</span>
+    <h1>${esc(l.title)}</h1>
+    <p class="mute">Ausgelegt von ${esc(host ? 'dir' : l.host)}${l.paypal ? ' · PayPal: ' + esc(l.paypal) : ''}</p>
+    ${tot}`;
 
   const cn = $('#cookNote');
   cn.classList.toggle('hide', !cook);
-  if (cook) cn.textContent = !hasTotal()
-    ? (host ? 'Trag unten den Gesamtbetrag ein, sobald du eingekauft hast. Dann wird er auf alle Portionen aufgeteilt.' : 'Der Gesamtbetrag steht noch nicht fest. Er wird später auf alle Portionen aufgeteilt.')
-    : `${eur(l.total)} ÷ ${q} ${q === 1 ? 'Portion' : 'Portionen'} = ${eur(q ? l.total / q : 0)} pro Portion.` + (l.closed ? ' Die Liste ist geschlossen, die Beträge stehen fest.' : (host ? ' Schließ die Liste, wenn alle drin sind. Erst dann kann bezahlt werden.' : ' Bezahlt wird, sobald die Liste geschlossen ist, weil sich der Betrag mit jeder neuen Person ändert.'));
+  if (cook) cn.textContent = fin
+    ? `Endgültig: ${eur(l.total)} ÷ ${q} ${q === 1 ? 'Portion' : 'Portionen'} = ${eur(q ? l.total / q : 0)} pro Portion.`
+    : host
+      ? `Die Preise stehen noch nicht fest. ${hasTotal() ? '' : 'Trag unten in der Verwaltung den Gesamtbetrag ein. '}Wenn alle eingetragen sind, tipp auf „Liste schließen“. Erst dann wird der Preis pro Person berechnet und alle können zahlen.` + (hasTotal() && q ? ` (Stand jetzt wären es ${eur(l.total / q)} pro Portion.)` : '')
+      : 'Der Preis pro Person steht noch nicht fest. Er wird berechnet, sobald alle eingetragen sind und die Liste geschlossen ist. Bitte bis dahin noch nicht bezahlen.';
+  renderPay();
 
   if (!cook) $('#itemList').innerHTML = [...new Map(os.map(o => [norm(o.item), o.item])).values()].map(v => `<option value="${esc(v)}"></option>`).join('');
   renderSummary(host && !cook);
 
   if (!os.length) { $('#rows').innerHTML = '<li class="empty">Noch niemand eingetragen.</li>'; return; }
+  const mine = myRows(), claimed = ls.get(claimKey(), []).length > 0;
   $('#rows').innerHTML = os.map(o => {
     const paid = !!o.paid, st = paid ? 'ok' : (o.reported ? 'rep' : 'open');
     const label = o.byHost ? 'hat ausgelegt' : paid ? 'bezahlt' : o.reported ? 'sagt: bezahlt' : 'offen';
-    const price = priceOf(o), link = ppLink(l.paypal, price);
-    const payable = !cook || (l.closed && hasTotal());
+    const price = priceOf(o);
+    const meRow = mine.includes(o);
     let acts = '';
-    if (o.mine && !paid && payable) {
-      if (link && price > 0) acts += `<a class="btn pp sm" href="${esc(link)}" target="_blank" rel="noopener">Mit PayPal zahlen · ${esc(eur(price))}</a>`;
-      if (!o.reported) acts += `<button class="btn sm sec" data-act="report" data-id="${esc(o.id)}">Hab bezahlt</button>`;
-    }
+    if (!host && !meRow && !paid && !o.byHost && !claimed) acts += `<button class="linkbtn" data-act="claim" data-id="${esc(o.id)}">Das bin ich</button>`;
     if (host && !o.byHost) acts += `<button class="btn sm ${paid ? 'sec' : 'ok'}" data-act="togglePaid" data-id="${esc(o.id)}" data-val="${paid ? 0 : 1}">${paid ? 'Doch nicht bezahlt' : 'Bezahlt ✓'}</button>`;
     if (host || (o.mine && !paid && !l.closed)) acts += `<button class="btn sm sec" data-act="del" data-id="${esc(o.id)}">Löschen</button>`;
     return `<li class="it ${st}"><span class="st"></span>
-      <div><span class="who">${esc(o.name)}${o.mine ? ' <span class="mute small">(von dir eingetragen)</span>' : ''}</span><span class="pill ${st}">${label}</span>
+      <div><span class="who">${esc(o.name)}${mine.includes(o) && !host ? ' <span class="mute small">(du)</span>' : ''}</span><span class="pill ${st}">${label}</span>
       <div class="what">${esc(o.item)}${o.note ? ' · ' + esc(o.note) : ''}</div></div>
-      <div class="pr">${cook && !hasTotal() ? '<span class="mute">folgt</span>' : esc(eur(price))}</div>
+      <div class="pr">${fin ? esc(eur(price)) : '<span class="pending small">Preis folgt</span>'}</div>
       ${acts ? `<div class="acts">${acts}</div>` : ''}</li>`;
   }).join('');
+}
+
+function renderPay(){
+  const c = $('#payCard'), l = L();
+  const rows = isHost() ? [] : myRows();
+  c.classList.toggle('hide', !rows.length);
+  if (!rows.length) return;
+  const fin = isFinal(), open = rows.filter(o => !o.paid);
+  c.classList.toggle('done', !open.length);
+  const intro = !open.length ? '<b>Alles bezahlt – danke!</b>'
+    : fin ? `<b>Du bist dran mit Zahlen</b>${l.paypal ? '' : '<p class="small mute" style="margin:4px 0 0">Kein PayPal hinterlegt – bitte bar oder direkt an ' + esc(l.host) + ' zahlen.</p>'}`
+    : '<b>Du stehst auf der Liste</b><p class="small mute" style="margin:4px 0 0">Dein Preis steht fest, sobald alle eingetragen sind und die Liste geschlossen ist. Schau dann nochmal rein.</p>';
+  c.innerHTML = intro + rows.map(o => {
+    const p = priceOf(o), link = ppLink(l.paypal, p);
+    let a = '';
+    if (!o.paid && fin) {
+      if (link && p > 0) a += `<a class="btn pp" href="${esc(link)}" target="_blank" rel="noopener">Mit PayPal zahlen</a>`;
+      if (!o.reported) a += `<button class="btn sec" data-act="report" data-id="${esc(o.id)}">Hab bezahlt</button>`;
+    }
+    const st = o.paid ? '<span class="pill ok">bezahlt</span>' : o.reported ? '<span class="pill rep">wartet auf Bestätigung</span>' : '';
+    return `<div class="payrow"><div><div><b>${esc(o.name)}</b>${st}</div><div class="big">${fin ? esc(eur(p)) : '<span class="pending" style="font-size:18px">Preis folgt</span>'}</div><div class="small mute">${esc(o.item)}${o.note ? ' · ' + esc(o.note) : ''}</div></div>${a ? `<div class="acts" style="margin:0">${a}</div>` : ''}</div>`;
+  }).join('') + (rows.some(o => !o.mine) ? '<button class="linkbtn" data-act="unclaim">Das bin nicht ich</button>' : '');
 }
 
 function groupOrders(){
@@ -409,9 +470,9 @@ $('#orderForm').addEventListener('submit', async e => {
   data.self = isHost() && norm(name) === norm(l.host);
   $('#oBtn').disabled = true;
   if (await act('add', data, 'Eingetragen')) {
-    if (!ls.get('name', '')) ls.set('name', name);
     ['#oItem','#oPrice','#oExtra','#oNote'].forEach(s => $(s).value = ''); $('#oQty').value = 1;
-    $('#oName').value = ls.get('name', '');
+    if (isHost()) { $('#oName').value = ''; $('#oName').focus(); }
+    else { if (!ls.get('name', '')) ls.set('name', name); $('#oName').value = ls.get('name', ''); }
   }
   $('#oBtn').disabled = false;
 });
@@ -437,10 +498,25 @@ document.addEventListener('click', async e => {
   if (a === 'copyAdmin') return copy($('#adminLink').textContent);
   if (a === 'copySum') return copy(`Bestellung „${L().title}“:\n` + groupOrders().map(x => `${x.n}× ${x.item}` + (x.extras.size ? ` (davon ${extrasText(x)})` : '')).join('\n'));
   if (a === 'copyRemind') {
+    if (!isFinal()) return copy(`Für „${L().title}“ bitte eintragen, wer mitisst: ${shareUrl(cur.lid)}\nDer Preis pro Person kommt, sobald die Liste geschlossen ist.`);
     const open = orders().filter(o => !o.paid);
     return copy(open.length ? `Noch offen für „${L().title}“:\n` + open.map(o => `• ${o.name}: ${eur(priceOf(o))}`).join('\n') + `\n\nBezahlen & abhaken: ${shareUrl(cur.lid)}` : `„${L().title}“ ist komplett bezahlt. Danke!`);
   }
   if (cur.busy) return;
+  if (a === 'claim') { ls.set(claimKey(), [id]); const o = orders().find(x => x.id === id); if (o && !ls.get('name', '')) ls.set('name', o.name); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (a === 'unclaim') { ls.set(claimKey(), []); ls.set('name', ''); render(); return; }
+  if (a === 'addSelf') {
+    if (!isCook()) { $('#oName').value = L().host; $('#oItem').focus(); return; }
+    await act('add', { name: L().host, qty: 1, self: true }, 'Du bist eingetragen');
+    $('#oName').value = ''; $('#oName').focus(); return;
+  }
+  if (a === 'addMany') {
+    const names = $('#mNames').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+    if (!names.length) return toast('Bitte Namen eingeben, einen pro Zeile.');
+    $('#mBtn').disabled = true;
+    if (await act('addMany', { names }, `${names.length} eingetragen`)) $('#mNames').value = '';
+    $('#mBtn').disabled = false; return;
+  }
   if (a === 'report') return act('report', { oid: id }, 'Danke! Die auslegende Person bestätigt gleich.');
   if (a === 'togglePaid') return act('paid', { oid: id, val: b.dataset.val === '1' }, b.dataset.val === '1' ? 'Als bezahlt markiert' : 'Wieder offen');
   if (a === 'del') {
