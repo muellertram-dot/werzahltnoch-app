@@ -149,6 +149,7 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
 
 <section id="lv" class="hide">
   <a href="./" class="back" data-act="home">← Alle Listen</a>
+  <button class="note hide" id="idleNote" data-act="wake" style="display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer;margin-bottom:14px">Automatisches Aktualisieren pausiert. Tippen, um die Liste neu zu laden.</button>
   <div class="bon" id="lvHead"><div class="empty">Liste wird geladen …</div></div>
 
   <div class="card paycard hide" id="payCard"></div>
@@ -397,6 +398,16 @@ async function load(silent){
   }
 }
 
+/* ---------- Nach 10 Minuten ohne Bedienung nicht mehr nachfragen (spart Credits) ---------- */
+const IDLE_MS = 10 * 60 * 1000;
+let lastActive = Date.now(), idle = false;
+function setIdle(v){ idle = v; $('#idleNote').classList.toggle('hide', !v); }
+function wake(){
+  lastActive = Date.now();
+  if (idle && cur.lid) { setIdle(false); load(true); }
+}
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
+
 function openList(lid){
   show('lv'); stopPoll();
   cur.lid = lid; cur.data = null;
@@ -405,7 +416,12 @@ function openList(lid){
   ['#shareCard','#hostCard','#sumCard','#cookNote'].forEach(s => $(s).classList.add('hide'));
   $('#oName').value = ls.get('name', '');
   load(false);
-  cur.timer = setInterval(() => { if (document.visibilityState === 'visible') load(true); }, 6000);
+  lastActive = Date.now(); setIdle(false);
+  cur.timer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - lastActive > IDLE_MS) { setIdle(true); return; }
+    load(true);
+  }, 6000);
 }
 
 function firstRender(){
@@ -751,6 +767,7 @@ function route(){
 window.addEventListener('popstate', route);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
+  lastActive = Date.now(); if (idle) setIdle(false);
   if (cur.lid) load(true);
   if (pendingPay) setTimeout(askPaid, 400);
 });
