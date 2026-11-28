@@ -85,6 +85,14 @@ export async function handle(input, store) {
 
   if (act === 'get') return view(store, lid, L, tok, admin);
 
+  if (act === 'deleteList') {
+    if (!admin) fail('Nur die auslegende Person darf das', 403);
+    const { blobs } = await store.list({ prefix: `order/${lid}/` });
+    await Promise.all(blobs.map(b => store.delete(b.key)));
+    await store.delete(listKey(lid));
+    return { ok: true };
+  }
+
   if (act === 'add') {
     if (L.closed) fail('Die Liste ist geschlossen');
     const { blobs } = await store.list({ prefix: `order/${lid}/` });
@@ -119,12 +127,17 @@ export async function handle(input, store) {
     return view(store, lid, L, tok, admin);
   }
 
-  if (act === 'report' || act === 'del' || act === 'paid') {
+  if (act === 'report' || act === 'del' || act === 'paid' || act === 'rename') {
     const oid = String(input.oid ?? ''); if (!/^[a-z0-9]{8}$/.test(oid)) fail('Eintrag nicht gefunden', 404);
     const o = await store.get(orderKey(lid, oid), { type: 'json' });
     if (!o) fail('Eintrag nicht gefunden', 404);
     const mine = same(o.tok, h(tok));
     if (act === 'paid') { if (!admin) fail('Nur die auslegende Person darf das', 403); await store.setJSON(orderKey(lid, oid), { ...o, paid: !!input.val }); }
+    if (act === 'rename') {
+      if (!admin && !mine) fail('Nur die auslegende Person oder wer den Eintrag angelegt hat, darf umbenennen', 403);
+      const name = str(input.name, 40); if (!name) fail('Bitte einen Namen eingeben');
+      await store.setJSON(orderKey(lid, oid), { ...o, name });
+    }
     if (act === 'report') { if (o.paid) fail('Schon bezahlt'); await store.setJSON(orderKey(lid, oid), { ...o, reported: true }); }
     if (act === 'del') {
       if (!admin && !(mine && !o.paid)) fail('Löschen nicht erlaubt', 403);

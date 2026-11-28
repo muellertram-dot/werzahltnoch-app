@@ -61,6 +61,7 @@ ul.items{list-style:none;margin:0;padding:0}
 .share{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
 #qr{background:#fff;padding:10px;border-radius:8px;width:180px;height:180px}#qr img,#qr canvas{width:160px!important;height:160px!important}
 .link{font-size:14px;overflow-wrap:anywhere;color:var(--mute);background:var(--bg);padding:8px 10px;border-radius:6px;margin:8px 0}
+.lrow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.lrow:last-child{border-bottom:0}.lrow a{flex:1;border-bottom:0!important}.lrow .btn{flex:none}
 .lists a{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:44px}
 .lists a:last-child{border-bottom:0}.lists a b{font-weight:500}
 .note{background:var(--repbg);border-radius:8px;padding:12px 14px;font-size:14.5px;margin:0 0 14px}
@@ -73,6 +74,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .pending{color:var(--rep);font-weight:700}
 textarea{min-height:120px;resize:vertical;line-height:1.4}
 .linkbtn{background:none;border:0;padding:6px 0;color:var(--red);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:40px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.sheet{background:var(--paper);color:var(--ink);border-radius:14px;padding:22px clamp(16px,4vw,26px);width:100%;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sheet h3{font-size:21px;margin:0 0 6px;line-height:1.2}
+.sheet .acts{flex-direction:column;align-items:stretch}
 .hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
@@ -151,8 +156,8 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
 
   <div class="card" id="orderCard">
     <h2 style="margin-top:0" id="ofTitle">Meine Bestellung</h2>
+    <div class="acts hide" id="selfWrap" style="margin:0 0 4px"><button class="btn sm sec" type="button" data-act="addSelf" id="selfBtn">+ Mich selbst eintragen</button></div>
     <form id="orderForm" autocomplete="off">
-      <div class="acts hide" id="selfWrap" style="margin:0 0 4px"><button class="btn sm sec" type="button" data-act="addSelf" id="selfBtn">+ Mich selbst eintragen</button></div>
       <label for="oName">Name</label>
       <input id="oName" maxlength="40" required placeholder="Dein Name (oder der von jemand anderem)">
       <div id="ofOrder">
@@ -165,21 +170,12 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
         <input id="oExtra" maxlength="60" placeholder="z. B. ohne Zwiebeln, scharf">
         <p class="small mute" style="margin-top:6px">Tipp: Wähle beim Tippen einen schon bestellten Eintrag aus, dann wird gleich gebündelt und der Preis übernommen.</p>
       </div>
-      <div id="ofCook" class="hide">
-        <div class="row2">
-          <div><label for="oNote">Anmerkung</label><input id="oNote" maxlength="60" placeholder="z. B. vegetarisch"></div>
-          <div><label for="oQty">Portionen</label><input id="oQty" type="number" min="1" max="10" value="1"></div>
-        </div>
-      </div>
       <div class="acts"><button class="btn" type="submit" id="oBtn">Eintragen</button></div>
     </form>
     <div id="multiWrap" class="hide">
-      <details style="margin-top:12px">
-        <summary>Mehrere Leute auf einmal eintragen</summary>
-        <label for="mNames">Ein Name pro Zeile (je 1 Portion)</label>
-        <textarea id="mNames" maxlength="2000" placeholder="Lea&#10;Tom&#10;Max"></textarea>
-        <div class="acts"><button class="btn" type="button" data-act="addMany" id="mBtn">Alle eintragen</button></div>
-      </details>
+      <label for="mNames">Wer isst mit? Ein Name pro Zeile</label>
+      <textarea id="mNames" maxlength="2000" placeholder="Lea&#10;Tom&#10;Max"></textarea>
+      <div class="acts"><button class="btn" type="button" data-act="addMany" id="mBtn">Alle eintragen</button></div>
     </div>
   </div>
 
@@ -202,6 +198,23 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
     </details>
   </div>
 </section>
+</div>
+<div class="modal hide" id="dupDlg" role="dialog" aria-modal="true" aria-labelledby="dupTitle">
+  <form class="sheet" id="dupForm" autocomplete="off">
+    <h3 id="dupTitle"></h3>
+    <p class="mute small" id="dupText"></p>
+    <div id="dupOldWrap">
+      <label for="dupOld">Der schon eingetragene heißt</label>
+      <input id="dupOld" maxlength="40">
+    </div>
+    <label for="dupNew">Der neue heißt</label>
+    <input id="dupNew" maxlength="40">
+    <div class="acts">
+      <button class="btn" type="submit">Übernehmen</button>
+      <button class="btn sec" type="button" data-dup="same">Gleiche Person, nochmal eintragen</button>
+      <button class="btn sec" type="button" data-dup="skip">Diesen Namen weglassen</button>
+    </div>
+  </form>
 </div>
 <div id="toast" role="status"></div>
 
@@ -245,10 +258,10 @@ function showHome(){
   stopPoll(); cur.lid = null; show('home');
   $('#nHost').value = $('#nHost').value || ls.get('name', '');
   const h = hosted();
-  $('#myLists').innerHTML = h.length ? h.map(x => `<a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">${esc(fmtDate(x.created))}</span></a>`).join('') : '<div class="empty">Noch keine Liste erstellt.</div>';
+  $('#myLists').innerHTML = h.length ? h.map(x => `<div class="lrow"><a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">${esc(fmtDate(x.created))}</span></a><button class="btn sm sec" data-act="delList" data-lid="${esc(x.lid)}">Löschen</button></div>`).join('') : '<div class="empty">Noch keine Liste erstellt.</div>';
   const r = ls.get('recent', []).filter(x => !h.some(y => y.lid === x.lid));
   $('#recentWrap').classList.toggle('hide', !r.length);
-  $('#recent').innerHTML = r.map(x => `<a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">öffnen →</span></a>`).join('');
+  $('#recent').innerHTML = r.map(x => `<div class="lrow"><a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">öffnen →</span></a><button class="btn sm sec" data-act="hideRecent" data-lid="${esc(x.lid)}" aria-label="Aus der Liste entfernen">Entfernen</button></div>`).join('');
 }
 document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', () => {
   $('#totalWrap').classList.toggle('hide', document.querySelector('input[name=kind]:checked').value !== 'cook');
@@ -339,11 +352,12 @@ function render(){
   $('#shareCard').classList.toggle('hide', !host);
   $('#hostCard').classList.toggle('hide', !host);
   $('#ofOrder').classList.toggle('hide', cook);
-  $('#ofCook').classList.toggle('hide', !cook);
+  $('#orderForm').classList.toggle('hide', host && cook);
   $('#ofTitle').textContent = host ? (cook ? 'Leute eintragen' : 'Bestellung eintragen') : (cook ? 'Ich esse mit' : 'Bestellung eintragen');
   $('#selfWrap').classList.toggle('hide', !host || orders().some(o => o.byHost));
   $('#selfBtn').textContent = `+ Mich selbst eintragen (${l.host})`;
   $('#multiWrap').classList.toggle('hide', !(host && cook));
+  $('#selfWrap').style.marginBottom = host && cook ? '4px' : '';
   $('#orderCard').classList.toggle('hide', l.closed);
   $('#totalForm').classList.toggle('hide', !(host && cook));
   if (host && cook && document.activeElement !== $('#hTotal')) $('#hTotal').value = hasTotal() ? l.total.toFixed(2).replace('.', ',') : '';
@@ -448,6 +462,59 @@ $('#oItem').addEventListener('change', () => {
   if (m && !$('#oPrice').value.trim()) $('#oPrice').value = (+m.price).toFixed(2).replace('.', ',');
 });
 
+/* ---------- Doppelte Namen ---------- */
+let dupResolve = null;
+function askDup(name, oldName){
+  $('#dupTitle').textContent = `„${name}“ ist schon eingetragen`;
+  $('#dupText').textContent = oldName !== null
+    ? `Welcher ${name} ist gemeint? Ergänze z. B. Nachnamen oder Anfangsbuchstaben, damit man die beiden unterscheiden kann.`
+    : `Welcher ${name} ist gemeint? Ergänze z. B. Nachnamen oder Anfangsbuchstaben.`;
+  $('#dupOldWrap').classList.toggle('hide', oldName === null);
+  $('#dupOld').value = oldName ?? '';
+  $('#dupNew').value = name + ' ';
+  $('#dupDlg').classList.remove('hide');
+  setTimeout(() => { const i = $('#dupNew'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 30);
+  return new Promise(r => { dupResolve = v => { $('#dupDlg').classList.add('hide'); dupResolve = null; r(v); }; });
+}
+$('#dupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const nw = $('#dupNew').value.trim().replace(/\s+/g, ' ');
+  const hasOld = !$('#dupOldWrap').classList.contains('hide');
+  const old = hasOld ? $('#dupOld').value.trim().replace(/\s+/g, ' ') : null;
+  if (!nw || (hasOld && !old)) return toast('Bitte beide Namen ausfüllen.');
+  if (hasOld && norm(nw) === norm(old)) return toast('Die beiden Namen müssen sich unterscheiden.');
+  dupResolve && dupResolve({ action: 'rename', newName: nw, oldName: old });
+});
+$('#dupDlg').addEventListener('click', e => {
+  const b = e.target.closest('[data-dup]');
+  if (b && dupResolve) dupResolve({ action: b.dataset.dup });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dupResolve) dupResolve({ action: 'skip' }); });
+
+// Prüft Namen gegen die Liste (und untereinander) und fragt bei Dopplungen nach.
+// Gibt die endgültigen Namen zurück, oder null bei Fehler.
+async function resolveNames(names){
+  const out = [];
+  for (let n of names) {
+    for (let guard = 0; guard < 10; guard++) {
+      const k = norm(n);
+      const ex = orders().find(o => norm(o.name) === k);
+      const bi = ex ? -1 : out.findIndex(x => norm(x) === k);
+      if (!ex && bi < 0) { out.push(n); break; }
+      const canOld = bi >= 0 || isHost() || (ex && ex.mine);
+      const r = await askDup(n, canOld ? (ex ? ex.name : out[bi]) : null);
+      if (r.action === 'skip') break;
+      if (r.action === 'same') { out.push(n); break; }
+      if (r.oldName && norm(r.oldName) !== k) {
+        if (ex) { if (!await act('rename', { oid: ex.id, name: r.oldName }, null)) return null; }
+        else out[bi] = r.oldName;
+      }
+      n = r.newName;
+    }
+  }
+  return out;
+}
+
 async function act(action, data, okMsg){
   cur.busy = true;
   try { const d = await api(action, { lid: cur.lid, admin: adminFor(cur.lid), ...data }); cur.data = d; cur.busy = false; render(); if (okMsg) toast(okMsg); return true; }
@@ -457,10 +524,14 @@ async function act(action, data, okMsg){
 $('#orderForm').addEventListener('submit', async e => {
   e.preventDefault();
   const l = L(); if (!l || l.closed) return;
-  const name = $('#oName').value.trim();
+  let name = $('#oName').value.trim().replace(/\s+/g, ' ');
   if (!name) return toast('Bitte einen Namen eingeben.');
+  if (isCook() || !isNaN(parsePrice($('#oPrice').value)) && $('#oItem').value.trim()) {
+    const r = await resolveNames([name]); if (!r || !r.length) return;
+    name = r[0]; $('#oName').value = name;
+  }
   let data;
-  if (isCook()) data = { name, qty: Math.max(1, Math.min(10, parseInt($('#oQty').value, 10) || 1)), note: $('#oNote').value.trim() };
+  if (isCook()) data = { name, qty: 1 };
   else {
     const item = $('#oItem').value.trim().replace(/\s+/g, ' '), price = parsePrice($('#oPrice').value);
     if (!item) return toast('Was möchtest du bestellen?');
@@ -470,7 +541,7 @@ $('#orderForm').addEventListener('submit', async e => {
   data.self = isHost() && norm(name) === norm(l.host);
   $('#oBtn').disabled = true;
   if (await act('add', data, 'Eingetragen')) {
-    ['#oItem','#oPrice','#oExtra','#oNote'].forEach(s => $(s).value = ''); $('#oQty').value = 1;
+    ['#oItem','#oPrice','#oExtra'].forEach(s => $(s).value = '');
     if (isHost()) { $('#oName').value = ''; $('#oName').focus(); }
     else { if (!ls.get('name', '')) ls.set('name', name); $('#oName').value = ls.get('name', ''); }
   }
@@ -494,6 +565,17 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   if (a === 'home') { e.preventDefault(); return go(null); }
+  if (a === 'hideRecent') { ls.set('recent', ls.get('recent', []).filter(x => x.lid !== b.dataset.lid)); return showHome(); }
+  if (a === 'delList') {
+    const lid = b.dataset.lid;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; b.classList.remove('sec'); return; }
+    b.disabled = true;
+    try { await api('deleteList', { lid, admin: adminFor(lid) }); }
+    catch(err) { if (err.status !== 404) { b.disabled = false; return toast(err.message); } }
+    ls.set('hosted', hosted().filter(x => x.lid !== lid));
+    ls.set('recent', ls.get('recent', []).filter(x => x.lid !== lid));
+    toast('Liste gelöscht'); return showHome();
+  }
   if (a === 'copyLink') return copy(shareUrl(cur.lid));
   if (a === 'copyAdmin') return copy($('#adminLink').textContent);
   if (a === 'copySum') return copy(`Bestellung „${L().title}“:\n` + groupOrders().map(x => `${x.n}× ${x.item}` + (x.extras.size ? ` (davon ${extrasText(x)})` : '')).join('\n'));
@@ -511,9 +593,11 @@ document.addEventListener('click', async e => {
     $('#oName').value = ''; $('#oName').focus(); return;
   }
   if (a === 'addMany') {
-    const names = $('#mNames').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+    let names = $('#mNames').value.split(/[\n,;]+/).map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
     if (!names.length) return toast('Bitte Namen eingeben, einen pro Zeile.');
     $('#mBtn').disabled = true;
+    names = await resolveNames(names);
+    if (!names || !names.length) { $('#mBtn').disabled = false; return; }
     if (await act('addMany', { names }, `${names.length} eingetragen`)) $('#mNames').value = '';
     $('#mBtn').disabled = false; return;
   }
