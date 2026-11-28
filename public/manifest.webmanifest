@@ -1,0 +1,16 @@
+{
+  "name": "Wer zahlt noch?",
+  "short_name": "Wer zahlt?",
+  "description": "Gemeinsam bestellen oder kochen – und sehen, wer schon bezahlt hat.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f1ec",
+  "theme_color": "#c8371d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

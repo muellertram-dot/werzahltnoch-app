@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Wer zahlt noch?</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#c8371d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wer zahlt?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f1ec,#16130f);--paper:light-dark(#fff,#221e19);--ink:light-dark(#1d1a16,#f1ece4);
@@ -16,7 +21,7 @@
 --rep:light-dark(#a86a00,#f2bd4b);--repbg:light-dark(#fdf1d8,#352a12)}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#f3f1ec;--paper:#fff;--ink:#1d1a16;--mute:#6d665c;--line:#e4dfd6;--red:#c8371d;--redbg:#fbe7e2;--ok:#1d8a4a;--okbg:#e2f4e9;--rep:#a86a00;--repbg:#fdf1d8}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
 .wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px) 64px}
 h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
 h2{font-size:21px;margin:34px 0 12px;font-weight:700}
@@ -78,6 +83,13 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
 .sheet{background:var(--paper);color:var(--ink);border-radius:14px;padding:22px clamp(16px,4vw,26px);width:100%;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .sheet h3{font-size:21px;margin:0 0 6px;line-height:1.2}
 .sheet .acts{flex-direction:column;align-items:stretch}
+.btn.wa{background:#25d366;border-color:#25d366;color:#0b2e17}
+.lrow .st2{display:block;font-size:14px;font-weight:500;margin-top:2px}
+.st2.open{color:var(--red)}.st2.ok{color:var(--ok)}.st2.wait{color:var(--rep)}
+.lrow a span.sub{display:block;font-size:13px;color:var(--mute)}
+.ppnote{font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:8px}
+footer{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:14px;color:var(--mute);display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
 .hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
@@ -121,6 +133,15 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
 
   <h2>Meine Listen</h2>
   <div class="card lists" id="myLists"></div>
+
+  <div class="card hide" id="installCard">
+    <b>Als App auf den Startbildschirm</b>
+    <p class="small mute" style="margin:4px 0 0" id="installText"></p>
+    <div class="acts">
+      <button class="btn sm hide" data-act="install" id="installBtn">Jetzt hinzufügen</button>
+      <button class="btn sm sec" data-act="installHide">Ausblenden</button>
+    </div>
+  </div>
   <div id="recentWrap" class="hide"><h2>Zuletzt geöffnet</h2><div class="card lists" id="recent"></div></div>
 </section>
 
@@ -138,7 +159,11 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
         <p class="small mute" style="margin:4px 0 0">QR-Code zeigen oder Link in die Gruppe schicken.</p>
         <div class="link" id="shareLink"></div>
         <div class="acts" style="margin-top:6px">
-          <button class="btn sm" data-act="copyLink">Link kopieren</button>
+          <a class="btn sm wa" id="waShare" href="#" target="_blank" rel="noopener">Per WhatsApp schicken</a>
+          <button class="btn sm sec" data-act="copyLink">Link kopieren</button>
+        </div>
+        <div class="acts" style="margin-top:8px">
+          <a class="btn sm wa" id="waRemind" href="#" target="_blank" rel="noopener">Erinnerung per WhatsApp</a>
           <button class="btn sm sec" data-act="copyRemind">Erinnerung kopieren</button>
         </div>
       </div>
@@ -216,6 +241,20 @@ textarea{min-height:120px;resize:vertical;line-height:1.4}
     </div>
   </form>
 </div>
+<div class="modal hide" id="payDlg" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="sheet">
+    <h3 id="payTitle">Hat die Zahlung geklappt?</h3>
+    <p class="mute small" id="payText"></p>
+    <div class="acts">
+      <button class="btn ok" data-pay="yes">Ja, ich habe bezahlt</button>
+      <button class="btn sec" data-pay="no">Noch nicht</button>
+    </div>
+  </div>
+</div>
+<footer>
+  <a href="impressum.html" id="lnkImpressum">Impressum</a>
+  <a href="datenschutz.html">Datenschutz</a>
+</footer>
 <div id="toast" role="status"></div>
 
 <script>
@@ -254,11 +293,45 @@ const shareUrl = lid => `${baseUrl()}?l=${lid}`;
 const cur = { lid:null, data:null, timer:null, busy:false };
 
 /* ---------- Home ---------- */
+function renderMyLists(h, sum){
+  $('#myLists').innerHTML = h.length ? h.map(x => {
+    const s = sum[x.lid];
+    let st = '';
+    if (s && s.missing) st = '<span class="st2 wait">gelöscht</span>';
+    else if (s && !s.final) st = `<span class="st2 wait">${s.closed ? 'Betrag fehlt' : 'offen für Einträge'}</span>`;
+    else if (s && s.open > 0.004) st = `<span class="st2 open">noch ${esc(eur(s.open))} offen</span>`;
+    else if (s && s.count) st = '<span class="st2 ok">alles bezahlt ✓</span>';
+    const sub = s && !s.missing ? `${fmtDate(x.created)} · ${s.count} ${s.count === 1 ? 'Eintrag' : 'Einträge'}${s.unpaid ? ` · ${s.unpaid} offen` : ''}` : fmtDate(x.created);
+    return `<div class="lrow"><a href="?l=${esc(x.lid)}"><span><b>${esc(s && s.title ? s.title : x.title)}</b><span class="sub">${esc(sub)}</span>${st}</span></a><button class="btn sm sec" data-act="delList" data-lid="${esc(x.lid)}">Löschen</button></div>`;
+  }).join('') : '<div class="empty">Noch keine Liste erstellt.</div>';
+}
+
+/* ---------- App installieren ---------- */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+function renderInstall(){
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const hide = standalone || ls.get('installHidden', false);
+  $('#installCard').classList.toggle('hide', !!hide);
+  if (hide) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('#installBtn').classList.toggle('hide', !installEvt);
+  $('#installText').textContent = installEvt ? 'Dann öffnet sich „Wer zahlt noch?“ wie eine eigene App – ohne Browserleiste.'
+    : ios ? 'In Safari unten auf das Teilen-Symbol (Quadrat mit Pfeil) tippen, dann „Zum Home-Bildschirm“.'
+    : 'Im Browser-Menü (⋮ oben rechts) auf „App installieren“ oder „Zum Startbildschirm hinzufügen“ tippen.';
+}
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e) {} }
+
 function showHome(){
   stopPoll(); cur.lid = null; show('home');
   $('#nHost').value = $('#nHost').value || ls.get('name', '');
   const h = hosted();
-  $('#myLists').innerHTML = h.length ? h.map(x => `<div class="lrow"><a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">${esc(fmtDate(x.created))}</span></a><button class="btn sm sec" data-act="delList" data-lid="${esc(x.lid)}">Löschen</button></div>`).join('') : '<div class="empty">Noch keine Liste erstellt.</div>';
+  renderMyLists(h, {});
+  if (h.length) api('summary', { lists: h.slice(0, 20).map(x => ({ lid: x.lid, admin: x.admin })) }).then(r => {
+    const m = {}; (r.lists || []).forEach(x => m[x.lid] = x);
+    if (!cur.lid) renderMyLists(hosted(), m);
+  }).catch(() => {});
+  renderInstall();
   const r = ls.get('recent', []).filter(x => !h.some(y => y.lid === x.lid));
   $('#recentWrap').classList.toggle('hide', !r.length);
   $('#recent').innerHTML = r.map(x => `<div class="lrow"><a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">öffnen →</span></a><button class="btn sm sec" data-act="hideRecent" data-lid="${esc(x.lid)}" aria-label="Aus der Liste entfernen">Entfernen</button></div>`).join('');
@@ -346,6 +419,20 @@ function firstRender(){
   }
 }
 
+const shareText = () => `${isCook() ? 'Wer isst mit? Bitte eintragen' : 'Wer bestellt mit? Bitte eintragen'}: „${L().title}“\n${shareUrl(cur.lid)}`;
+function remindText(){
+  const l = L();
+  if (!isFinal()) return `Für „${l.title}“ bitte eintragen, wer mitisst: ${shareUrl(cur.lid)}\nDer Preis pro Person kommt, sobald die Liste geschlossen ist.`;
+  const open = orders().filter(o => !o.paid);
+  return open.length ? `Noch offen für „${l.title}“:\n` + open.map(o => `• ${o.name}: ${eur(priceOf(o))}`).join('\n') + `\n\nBezahlen & abhaken: ${shareUrl(cur.lid)}` : `„${l.title}“ ist komplett bezahlt. Danke!`;
+}
+const waUrl = t => 'https://wa.me/?text=' + encodeURIComponent(t);
+const ppNote = o => `${o.name} · ${L().title}`.slice(0, 120);
+function roundingDiff(){
+  if (!isCook() || !isFinal()) return 0;
+  return Math.round((L().total - orders().reduce((a, o) => a + priceOf(o), 0)) * 100);
+}
+
 function render(){
   const l = L(); if (!l) return;
   const host = isHost(), cook = isCook();
@@ -372,7 +459,7 @@ function render(){
     <div class="tot">
       <div><b>${esc(eur(total))}</b><span>gesamt · ${os.length} ${os.length === 1 ? 'Eintrag' : 'Einträge'}</span></div>
       <div><b style="color:var(--ok)">${esc(eur(paidSum))}</b><span>bezahlt</span></div>
-      <div><b style="color:var(--red)">${esc(eur(Math.max(0, total - paidSum)))}</b><span>noch offen</span></div>
+      <div><b style="color:var(--red)">${esc(eur(os.filter(o => !o.paid).reduce((a, o) => a + priceOf(o), 0)))}</b><span>noch offen</span></div>
     </div>
     <div class="bar" role="img" aria-label="${pct} Prozent bezahlt"><i style="width:${pct}%"></i></div>` : `
     <div class="tot">
@@ -393,6 +480,13 @@ function render(){
     : host
       ? `Die Preise stehen noch nicht fest. ${hasTotal() ? '' : 'Trag unten in der Verwaltung den Gesamtbetrag ein. '}Wenn alle eingetragen sind, tipp auf „Liste schließen“. Erst dann wird der Preis pro Person berechnet und alle können zahlen.` + (hasTotal() && q ? ` (Stand jetzt wären es ${eur(l.total / q)} pro Portion.)` : '')
       : 'Der Preis pro Person steht noch nicht fest. Er wird berechnet, sobald alle eingetragen sind und die Liste geschlossen ist. Bitte bis dahin noch nicht bezahlen.';
+  if (cook && fin) {
+    const d = roundingDiff();
+    if (d) cn.textContent += d > 0
+      ? ` Durch Rundung ${d === 1 ? 'fehlt 1 ct' : `fehlen ${d} ct`} – ${host ? 'die übernimmst du' : 'die übernimmt ' + l.host}.`
+      : ` Durch Rundung ${d === -1 ? 'kommt 1 ct' : `kommen ${-d} ct`} zu viel zusammen – ${host ? 'die bekommst du' : 'die bekommt ' + l.host} als Trinkgeld.`;
+  }
+  if (host) { $('#waShare').href = waUrl(shareText()); $('#waRemind').href = waUrl(remindText()); }
   renderPay();
 
   if (!cook) $('#itemList').innerHTML = [...new Map(os.map(o => [norm(o.item), o.item])).values()].map(v => `<option value="${esc(v)}"></option>`).join('');
@@ -431,11 +525,12 @@ function renderPay(){
     const p = priceOf(o), link = ppLink(l.paypal, p);
     let a = '';
     if (!o.paid && fin) {
-      if (link && p > 0) a += `<a class="btn pp" href="${esc(link)}" target="_blank" rel="noopener">Mit PayPal zahlen</a>`;
+      if (link && p > 0) a += `<a class="btn pp" href="${esc(link)}" target="_blank" rel="noopener" data-act="pay" data-id="${esc(o.id)}">Mit PayPal zahlen</a>`;
       if (!o.reported) a += `<button class="btn sec" data-act="report" data-id="${esc(o.id)}">Hab bezahlt</button>`;
     }
     const st = o.paid ? '<span class="pill ok">bezahlt</span>' : o.reported ? '<span class="pill rep">wartet auf Bestätigung</span>' : '';
-    return `<div class="payrow"><div><div><b>${esc(o.name)}</b>${st}</div><div class="big">${fin ? esc(eur(p)) : '<span class="pending" style="font-size:18px">Preis folgt</span>'}</div><div class="small mute">${esc(o.item)}${o.note ? ' · ' + esc(o.note) : ''}</div></div>${a ? `<div class="acts" style="margin:0">${a}</div>` : ''}</div>`;
+    const note = !o.paid && fin && link && p > 0 ? `<div class="ppnote">Schreib in PayPal als Nachricht: <b>${esc(ppNote(o))}</b><br><span class="mute">Wird beim Tippen auf „Mit PayPal zahlen“ automatisch kopiert – in PayPal nur noch einfügen.</span></div>` : '';
+    return `<div class="payrow"><div style="flex:1 1 220px"><div><b>${esc(o.name)}</b>${st}</div><div class="big">${fin ? esc(eur(p)) : '<span class="pending" style="font-size:18px">Preis folgt</span>'}</div><div class="small mute">${esc(o.item)}${o.note ? ' · ' + esc(o.note) : ''}</div>${note}</div>${a ? `<div class="acts" style="margin:0">${a}</div>` : ''}</div>`;
   }).join('') + (rows.some(o => !o.mine) ? '<button class="linkbtn" data-act="unclaim">Das bin nicht ich</button>' : '');
 }
 
@@ -565,6 +660,15 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   if (a === 'home') { e.preventDefault(); return go(null); }
+  if (a === 'pay') {
+    const o = orders().find(x => x.id === id); if (!o) return;
+    try { navigator.clipboard.writeText(ppNote(o)).catch(() => {}); } catch(err) {}
+    pendingPay = { id, name: o.name, amount: priceOf(o), at: Date.now() };
+    clearTimeout(payTimer); payTimer = setTimeout(askPaid, 6000);
+    return; // Link öffnet PayPal normal
+  }
+  if (a === 'install') { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; renderInstall(); }); } return; }
+  if (a === 'installHide') { ls.set('installHidden', true); return renderInstall(); }
   if (a === 'hideRecent') { ls.set('recent', ls.get('recent', []).filter(x => x.lid !== b.dataset.lid)); return showHome(); }
   if (a === 'delList') {
     const lid = b.dataset.lid;
@@ -579,11 +683,7 @@ document.addEventListener('click', async e => {
   if (a === 'copyLink') return copy(shareUrl(cur.lid));
   if (a === 'copyAdmin') return copy($('#adminLink').textContent);
   if (a === 'copySum') return copy(`Bestellung „${L().title}“:\n` + groupOrders().map(x => `${x.n}× ${x.item}` + (x.extras.size ? ` (davon ${extrasText(x)})` : '')).join('\n'));
-  if (a === 'copyRemind') {
-    if (!isFinal()) return copy(`Für „${L().title}“ bitte eintragen, wer mitisst: ${shareUrl(cur.lid)}\nDer Preis pro Person kommt, sobald die Liste geschlossen ist.`);
-    const open = orders().filter(o => !o.paid);
-    return copy(open.length ? `Noch offen für „${L().title}“:\n` + open.map(o => `• ${o.name}: ${eur(priceOf(o))}`).join('\n') + `\n\nBezahlen & abhaken: ${shareUrl(cur.lid)}` : `„${L().title}“ ist komplett bezahlt. Danke!`);
-  }
+  if (a === 'copyRemind') return copy(remindText());
   if (cur.busy) return;
   if (a === 'claim') { ls.set(claimKey(), [id]); const o = orders().find(x => x.id === id); if (o && !ls.get('name', '')) ls.set('name', o.name); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (a === 'unclaim') { ls.set(claimKey(), []); ls.set('name', ''); render(); return; }
@@ -610,6 +710,23 @@ document.addEventListener('click', async e => {
   if (a === 'toggleClose') return act('update', { closed: !L().closed });
 });
 
+/* ---------- Nach PayPal: „Hab bezahlt“ abfragen ---------- */
+let pendingPay = null, payTimer = null;
+function askPaid(){
+  clearTimeout(payTimer);
+  if (!pendingPay || !$('#payDlg').classList.contains('hide')) return;
+  const o = orders().find(x => x.id === pendingPay.id);
+  if (!o || o.paid || o.reported) { pendingPay = null; return; }
+  $('#payText').textContent = `Hast du die ${eur(pendingPay.amount)} für ${pendingPay.name} per PayPal geschickt? Dann sieht ${L().host}, dass das Geld unterwegs ist.`;
+  $('#payDlg').classList.remove('hide');
+}
+$('#payDlg').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pay]'); if (!b) return;
+  const p = pendingPay; pendingPay = null;
+  $('#payDlg').classList.add('hide');
+  if (b.dataset.pay === 'yes' && p) await act('report', { oid: p.id }, 'Danke! Die auslegende Person bestätigt gleich.');
+});
+
 function route(){
   const p = new URLSearchParams(location.search);
   const lid = p.get('l'), k = p.get('k');
@@ -622,7 +739,11 @@ function route(){
   } else showHome();
 }
 window.addEventListener('popstate', route);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cur.lid) load(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (cur.lid) load(true);
+  if (pendingPay) setTimeout(askPaid, 400);
+});
 route();
 }
 </script>

@@ -62,6 +62,16 @@ async function cleanup(store) {
   }
 }
 
+function summarize(L, orders) {
+  const cook = L.kind === 'cook';
+  const final = !cook || (L.closed && typeof L.total === 'number' && L.total > 0);
+  const q = orders.reduce((a, o) => a + Math.max(1, parseInt(o.qty, 10) || 1), 0);
+  const price = o => !cook ? (+o.price || 0) : (final && q ? Math.round(L.total * Math.max(1, parseInt(o.qty, 10) || 1) / q * 100) / 100 : 0);
+  const unpaid = orders.filter(o => !o.paid);
+  return { title: L.title, kind: L.kind, closed: L.closed, final, count: orders.length, unpaid: unpaid.length,
+    open: Math.round(unpaid.reduce((a, o) => a + price(o), 0) * 100) / 100 };
+}
+
 export async function handle(input, store) {
   if (!input || typeof input !== 'object') fail('Ungültige Anfrage');
   const act = String(input.action ?? '');
@@ -77,6 +87,19 @@ export async function handle(input, store) {
     await store.setJSON(listKey(lid), { title, kind, total: kind === 'cook' ? money(input.total) : null, paypal: pp(input.paypal),
       host, closed: false, created: now(), updated: now(), adminHash: h(admin) });
     return { lid, admin };
+  }
+
+  if (act === 'summary') {
+    const items = (Array.isArray(input.lists) ? input.lists : []).slice(0, 20);
+    const lists = await Promise.all(items.map(async it => {
+      const lid = String(it && it.lid || '');
+      if (!/^[a-z0-9]{10}$/.test(lid)) return null;
+      const L = await store.get(listKey(lid), { type: 'json' });
+      if (!L) return { lid, missing: true };
+      if (!isAdmin(L, it.admin)) return null;
+      return { lid, ...summarize(L, await getOrders(store, lid)) };
+    }));
+    return { lists: lists.filter(Boolean) };
   }
 
   const lid = lidOf(input.lid);

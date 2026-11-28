@@ -70,5 +70,19 @@ Kosten & Daten
   PayPal.me-Name. Listen ohne Änderung werden nach 90 Tagen gelöscht
   (KEEP_DAYS in core.mjs).
 - Netlify ist ein US-Anbieter. Für einen Verein ggf. im Datenschutzhinweis erwähnen.
-- Schrift (Google Fonts) und QR-Code (cdnjs) werden von außen geladen. Wer das nicht
-  möchte, entfernt die beiden Zeilen im <head> von public/index.html.
+- Der QR-Code wird von cdnjs (Cloudflare) geladen. Google Fonts wird nicht mehr genutzt.
+
+Vor dem Start ausfüllen: Impressum & Datenschutz
+-----------------------------------------------
+- public/impressum.html und public/datenschutz.html sind Vorlagen. Die gelb markierten
+  Stellen (Vereinsname, Anschrift, Vorstand, Kontakt, Netlify-Datenübermittlung) ersetzen.
+  Die Dateien lassen sich mit jedem Texteditor oder direkt auf GitHub (Stift-Symbol)
+  bearbeiten.
+- Alternativ in index.html den Impressum-Link (href="impressum.html") auf das
+  Impressum der Vereinswebseite zeigen lassen.
+- Die Datenschutz-Vorlage ist keine Rechtsberatung – im Zweifel vom Verein prüfen lassen.
+
+App auf dem Startbildschirm
+---------------------------
+Auf der Startseite der App steht eine kurze Anleitung (iPhone: Teilen -> „Zum
+Home-Bildschirm“, Android: Menü -> „App installieren“).
