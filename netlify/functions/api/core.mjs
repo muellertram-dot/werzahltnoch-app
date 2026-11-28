@@ -1,0 +1,131 @@
+// Wer zahlt noch? – Logik der API, unabhängig von Netlify (store wird übergeben)
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+
+const MAX_ORDERS = 150;   // Einträge pro Liste
+const KEEP_DAYS = 90;     // Listen ohne Änderung werden danach gelöscht
+
+export class ApiError extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
+const fail = (msg, status) => { throw new ApiError(msg, status); };
+
+const h = s => createHash('sha256').update(String(s)).digest('hex');
+const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const rid = n => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < n; i++) s += a[randomInt(32)]; return s; };
+const str = (v, max) => Array.from(String(v ?? '').replace(/\s+/g, ' ').trim()).slice(0, max).join('');
+const now = () => Math.floor(Date.now() / 1000);
+function money(v) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Math.round(Number(v) * 100) / 100;
+  if (!Number.isFinite(n) || n < 0 || n > 10000) fail('Ungültiger Betrag');
+  return n;
+}
+function token(t) { if (!/^[a-f0-9]{32}$/.test(String(t ?? ''))) fail('Ungültige Geräte-ID'); return t; }
+function lidOf(v) { const l = String(v ?? ''); if (!/^[a-z0-9]{10}$/.test(l)) fail('Liste nicht gefunden', 404); return l; }
+function pp(v) { const s = str(v, 40); if (s && !/^[A-Za-z0-9]{1,40}$/.test(s)) fail('PayPal.me-Name: nur Buchstaben und Zahlen'); return s; }
+
+const listKey = l => `list/${l}`;
+const orderKey = (l, o) => `order/${l}/${o}`;
+
+async function getList(store, lid) {
+  const L = await store.get(listKey(lid), { type: 'json' });
+  if (!L) fail('Liste nicht gefunden', 404);
+  return L;
+}
+async function getOrders(store, lid) {
+  const { blobs } = await store.list({ prefix: `order/${lid}/` });
+  const all = await Promise.all(blobs.map(b => store.get(b.key, { type: 'json' })));
+  return all.filter(Boolean).sort((a, b) => a.created - b.created || a.id.localeCompare(b.id));
+}
+const isAdmin = (L, key) => typeof key === 'string' && key !== '' && same(L.adminHash, h(key));
+const touch = (store, lid, L) => store.setJSON(listKey(lid), { ...L, updated: now() });
+
+async function view(store, lid, L, tok, admin) {
+  const th = h(tok), orders = await getOrders(store, lid);
+  return {
+    list: { title: L.title, kind: L.kind, total: L.total, paypal: L.paypal, host: L.host, closed: L.closed, created: L.created },
+    isHost: admin,
+    orders: orders.map(o => ({ id: o.id, name: o.name, item: o.item, note: o.note, price: o.price, qty: o.qty,
+      reported: o.reported, paid: o.paid, byHost: o.byHost, mine: same(o.tok, th), created: o.created })),
+  };
+}
+
+async function cleanup(store) {
+  const { blobs } = await store.list({ prefix: 'list/' });
+  const limit = now() - KEEP_DAYS * 86400;
+  for (const b of blobs) {
+    const L = await store.get(b.key, { type: 'json' });
+    if (L && L.updated < limit) {
+      const lid = b.key.slice(5);
+      const { blobs: os } = await store.list({ prefix: `order/${lid}/` });
+      await Promise.all(os.map(o => store.delete(o.key)));
+      await store.delete(b.key);
+    }
+  }
+}
+
+export async function handle(input, store) {
+  if (!input || typeof input !== 'object') fail('Ungültige Anfrage');
+  const act = String(input.action ?? '');
+  const tok = token(input.token);
+
+  if (act === 'create') {
+    const title = str(input.title, 60); if (!title) fail('Bitte einen Titel eingeben');
+    const host = str(input.host, 40); if (!host) fail('Bitte deinen Namen eingeben');
+    const kind = input.kind === 'cook' ? 'cook' : 'order';
+    if (Math.random() < 0.05) { try { await cleanup(store); } catch (e) { /* egal */ } }
+    let lid; do { lid = rid(10); } while (await store.get(listKey(lid)));
+    const admin = randomBytes(12).toString('hex');
+    await store.setJSON(listKey(lid), { title, kind, total: kind === 'cook' ? money(input.total) : null, paypal: pp(input.paypal),
+      host, closed: false, created: now(), updated: now(), adminHash: h(admin) });
+    return { lid, admin };
+  }
+
+  const lid = lidOf(input.lid);
+  const L = await getList(store, lid);
+  const admin = isAdmin(L, input.admin);
+
+  if (act === 'get') return view(store, lid, L, tok, admin);
+
+  if (act === 'add') {
+    if (L.closed) fail('Die Liste ist geschlossen');
+    const { blobs } = await store.list({ prefix: `order/${lid}/` });
+    if (blobs.length >= MAX_ORDERS) fail('Die Liste ist voll');
+    const name = str(input.name, 40); if (!name) fail('Bitte einen Namen eingeben');
+    let qty = 1, item, price;
+    if (L.kind === 'cook') { qty = Math.max(1, Math.min(10, parseInt(input.qty, 10) || 1)); item = qty === 1 ? '1 Portion' : `${qty} Portionen`; price = 0; }
+    else { item = str(input.item, 60); if (!item) fail('Was möchtest du bestellen?'); price = money(input.price); if (price === null) fail('Bitte einen Preis eingeben'); }
+    const byHost = admin && !!input.self;
+    const id = rid(8);
+    await store.setJSON(orderKey(lid, id), { id, tok: h(tok), name, item, note: str(input.note, 60), price, qty,
+      reported: false, paid: byHost, byHost, created: Date.now() });
+    await touch(store, lid, L);
+    return view(store, lid, L, tok, admin);
+  }
+
+  if (act === 'report' || act === 'del' || act === 'paid') {
+    const oid = String(input.oid ?? ''); if (!/^[a-z0-9]{8}$/.test(oid)) fail('Eintrag nicht gefunden', 404);
+    const o = await store.get(orderKey(lid, oid), { type: 'json' });
+    if (!o) fail('Eintrag nicht gefunden', 404);
+    const mine = same(o.tok, h(tok));
+    if (act === 'paid') { if (!admin) fail('Nur die auslegende Person darf das', 403); await store.setJSON(orderKey(lid, oid), { ...o, paid: !!input.val }); }
+    if (act === 'report') { if (!mine) fail('Nicht dein Eintrag', 403); await store.setJSON(orderKey(lid, oid), { ...o, reported: true }); }
+    if (act === 'del') {
+      if (!admin && !(mine && !o.paid)) fail('Löschen nicht erlaubt', 403);
+      if (!admin && L.closed) fail('Die Liste ist geschlossen');
+      await store.delete(orderKey(lid, oid));
+    }
+    await touch(store, lid, L);
+    return view(store, lid, L, tok, admin);
+  }
+
+  if (act === 'update') {
+    if (!admin) fail('Nur die auslegende Person darf das', 403);
+    const N = { ...L };
+    if ('closed' in input) N.closed = !!input.closed;
+    if ('total' in input && L.kind === 'cook') N.total = money(input.total);
+    if ('paypal' in input) N.paypal = pp(input.paypal);
+    await touch(store, lid, N);
+    return view(store, lid, N, tok, true);
+  }
+
+  fail('Unbekannte Aktion');
+}

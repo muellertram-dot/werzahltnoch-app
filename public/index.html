@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wer zahlt noch?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f1ec,#16130f);--paper:light-dark(#fff,#221e19);--ink:light-dark(#1d1a16,#f1ece4);
+--mute:light-dark(#6d665c,#a79e91);--line:light-dark(#e4dfd6,#3a342c);
+--red:light-dark(#c8371d,#ff7a5c);--redbg:light-dark(#fbe7e2,#3a1f18);
+--ok:light-dark(#1d8a4a,#5fd38d);--okbg:light-dark(#e2f4e9,#16301f);
+--rep:light-dark(#a86a00,#f2bd4b);--repbg:light-dark(#fdf1d8,#352a12)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f3f1ec;--paper:#fff;--ink:#1d1a16;--mute:#6d665c;--line:#e4dfd6;--red:#c8371d;--redbg:#fbe7e2;--ok:#1d8a4a;--okbg:#e2f4e9;--rep:#a86a00;--repbg:#fdf1d8}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px) 64px}
+h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:21px;margin:34px 0 12px;font-weight:700}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:14px}
+.bon{background:var(--paper);border-radius:4px 4px 0 0;padding:22px clamp(16px,4vw,28px) 26px;position:relative;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(0,0,0,.35);margin-bottom:26px}
+.bon::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:linear-gradient(-45deg,transparent 7px,var(--paper) 0) 0 0/14px 10px,linear-gradient(45deg,transparent 7px,var(--paper) 0) 0 0/14px 10px}
+.kind{display:inline-block;font-size:13px;font-weight:500;background:var(--redbg);color:var(--red);padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 12px}
+.tot div{border-top:2px solid var(--ink);padding-top:6px}
+.tot b{display:block;font-size:clamp(20px,5vw,28px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot span{font-size:13px;color:var(--mute)}
+.bar{height:12px;border-radius:99px;background:var(--redbg);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .5s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px clamp(14px,3vw,22px);margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 5px}
+input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:46px}
+input:focus,button:focus-visible,a.btn:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.btn{display:inline-flex;text-align:center;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:500;min-height:44px;padding:9px 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.pp{background:#ffc439;color:#111;border-color:#ffc439}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{margin:0;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;font-weight:400;min-height:46px}
+.seg input{width:auto;min-height:0;margin-right:8px;accent-color:var(--red)}
+.seg label:has(input:checked){border-color:var(--red);background:var(--redbg)}
+ul.items{list-style:none;margin:0;padding:0}
+.it{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:0 14px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.it:last-child{border-bottom:0}
+.it .st{border-radius:3px;background:var(--red);grid-row:span 2}
+.it.ok .st{background:var(--ok)}.it.rep .st{background:var(--rep)}
+.it .who{font-weight:700}.it .what{color:var(--mute);font-size:15px}
+.it .pr{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.pill{display:inline-block;font-size:12.5px;font-weight:500;padding:2px 9px;border-radius:99px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.pill.open{background:var(--redbg);color:var(--red)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.rep{background:var(--repbg);color:var(--rep)}
+.it .acts{grid-column:2/4;margin-top:8px}
+.sum{grid-template-columns:minmax(0,1fr) auto}.sum .pr{font-size:20px}
+.share{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+#qr{background:#fff;padding:10px;border-radius:8px;width:180px;height:180px}#qr img,#qr canvas{width:160px!important;height:160px!important}
+.link{font-size:14px;overflow-wrap:anywhere;color:var(--mute);background:var(--bg);padding:8px 10px;border-radius:6px;margin:8px 0}
+.lists a{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:44px}
+.lists a:last-child{border-bottom:0}.lists a b{font-weight:500}
+.note{background:var(--repbg);border-radius:8px;padding:12px 14px;font-size:14.5px;margin:0 0 14px}
+.empty{color:var(--mute);padding:14px 0}
+.back{display:inline-block;color:var(--mute);text-decoration:none;margin-bottom:16px;min-height:44px;padding:10px 0}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.hide{display:none!important}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media(max-width:600px){.share{grid-template-columns:1fr;justify-items:center}.share>div{width:100%}.row2{grid-template-columns:1fr}.tot b{font-size:20px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+<section id="home" class="hide">
+  <div class="bon">
+    <span class="kind">Vereinskasse ohne Zettelchaos</span>
+    <h1>Wer zahlt noch?</h1>
+    <p class="mute">Eine Person legt aus und erstellt die Liste. Alle anderen tragen sich per Link oder QR-Code ein, zahlen per PayPal und werden grün, sobald das Geld da ist. Ohne Anmeldung.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Neue Liste – ich lege das Geld aus</h2>
+    <form id="newForm" autocomplete="off">
+      <label for="nHost">Dein Name</label>
+      <input id="nHost" required maxlength="40" placeholder="z. B. Jonas">
+      <label for="nTitle">Wofür?</label>
+      <input id="nTitle" required maxlength="60" placeholder="z. B. Döner nach dem Flugtag">
+      <label>Art</label>
+      <div class="seg">
+        <label><input type="radio" name="kind" value="order" checked>Jeder bestellt was</label>
+        <label><input type="radio" name="kind" value="cook">Ich koche für alle</label>
+      </div>
+      <div id="totalWrap" class="hide">
+        <label for="nTotal">Was hast du insgesamt ausgegeben? (€)</label>
+        <input id="nTotal" inputmode="decimal" placeholder="z. B. 48,60 – geht auch später">
+        <p class="small mute" style="margin-top:6px">Der Betrag wird am Ende durch alle Portionen geteilt. Trag dich selbst auch ein, wenn du mitisst.</p>
+      </div>
+      <label for="nPP">Dein PayPal.me-Name</label>
+      <input id="nPP" maxlength="80" placeholder="z. B. maxmustermann (aus paypal.me/maxmustermann)">
+      <p class="small mute" style="margin-top:6px">Optional. Damit bekommt jeder einen Bezahl-Knopf mit dem richtigen Betrag.</p>
+      <div class="acts"><button class="btn" type="submit" id="nBtn">Liste erstellen</button></div>
+    </form>
+  </div>
+
+  <h2>Meine Listen</h2>
+  <div class="card lists" id="myLists"></div>
+  <div id="recentWrap" class="hide"><h2>Zuletzt geöffnet</h2><div class="card lists" id="recent"></div></div>
+</section>
+
+<section id="lv" class="hide">
+  <a href="./" class="back" data-act="home">← Alle Listen</a>
+  <div class="bon" id="lvHead"><div class="empty">Liste wird geladen …</div></div>
+
+  <div class="card hide" id="shareCard">
+    <div class="share">
+      <div id="qr"></div>
+      <div>
+        <b>Liste teilen</b>
+        <p class="small mute" style="margin:4px 0 0">QR-Code zeigen oder Link in die Gruppe schicken.</p>
+        <div class="link" id="shareLink"></div>
+        <div class="acts" style="margin-top:6px">
+          <button class="btn sm" data-act="copyLink">Link kopieren</button>
+          <button class="btn sm sec" data-act="copyRemind">Erinnerung kopieren</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card hide" id="sumCard">
+    <b>Zum Bestellen – gebündelt</b>
+    <p class="small mute" style="margin:4px 0 10px">Nur für dich als Auslegende/r. So kannst du alles auf einmal bestellen.</p>
+    <ul class="items" id="sumRows"></ul>
+    <div class="acts"><button class="btn sm sec" data-act="copySum">Bestellung kopieren</button></div>
+  </div>
+
+  <div class="note hide" id="cookNote"></div>
+
+  <div class="card" id="orderCard">
+    <h2 style="margin-top:0" id="ofTitle">Meine Bestellung</h2>
+    <form id="orderForm" autocomplete="off">
+      <label for="oName">Name</label>
+      <input id="oName" maxlength="40" required placeholder="Dein Name (oder der von jemand anderem)">
+      <div id="ofOrder">
+        <div class="row2">
+          <div><label for="oItem">Was?</label><input id="oItem" maxlength="60" list="itemList" placeholder="z. B. Döner Kalb"></div>
+          <div><label for="oPrice">Preis (€)</label><input id="oPrice" inputmode="decimal" placeholder="7,50"></div>
+        </div>
+        <datalist id="itemList"></datalist>
+        <label for="oExtra">Sonderwunsch</label>
+        <input id="oExtra" maxlength="60" placeholder="z. B. ohne Zwiebeln, scharf">
+        <p class="small mute" style="margin-top:6px">Tipp: Wähle beim Tippen einen schon bestellten Eintrag aus, dann wird gleich gebündelt und der Preis übernommen.</p>
+      </div>
+      <div id="ofCook" class="hide">
+        <div class="row2">
+          <div><label for="oNote">Anmerkung</label><input id="oNote" maxlength="60" placeholder="z. B. vegetarisch"></div>
+          <div><label for="oQty">Portionen</label><input id="oQty" type="number" min="1" max="10" value="1"></div>
+        </div>
+      </div>
+      <div class="acts"><button class="btn" type="submit" id="oBtn">Eintragen</button></div>
+    </form>
+  </div>
+
+  <h2>Bestellungen</h2>
+  <div class="card"><ul class="items" id="rows"><li class="empty">Noch niemand eingetragen.</li></ul></div>
+
+  <div class="card hide" id="hostCard">
+    <b>Verwaltung</b>
+    <p class="small mute" style="margin:4px 0 0">Nur du siehst das. Bar bezahlt? Einfach bei der Person „Bezahlt“ tippen.</p>
+    <form id="totalForm" class="hide" autocomplete="off">
+      <label for="hTotal">Gesamtbetrag, den du ausgegeben hast (€)</label>
+      <div class="row2"><input id="hTotal" inputmode="decimal" placeholder="z. B. 48,60"><button class="btn" type="submit">Betrag speichern</button></div>
+    </form>
+    <div class="acts"><button class="btn sec" data-act="toggleClose" id="closeBtn">Liste schließen</button></div>
+    <details style="margin-top:14px">
+      <summary>Auf einem anderen Gerät verwalten</summary>
+      <p class="small mute">Mit diesem Link kannst du die Liste z. B. am Laptop verwalten. Nicht in die Gruppe schicken – wer ihn hat, kann Einträge als bezahlt markieren.</p>
+      <div class="link" id="adminLink"></div>
+      <button class="btn sm sec" data-act="copyAdmin">Verwaltungslink kopieren</button>
+    </details>
+  </div>
+</section>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const API = '/api';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = n => (Math.round((+n||0)*100)/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const parsePrice = s => { const t = String(s||'').trim().replace(/\s|€/g,'').replace(',', '.'); return /^\d+(\.\d{0,2})?$/.test(t) ? Math.round(parseFloat(t)*100)/100 : NaN; };
+const ppName = s => String(s||'').trim().replace(/^https?:\/\//i,'').replace(/^(www\.)?(paypal\.me|paypal\.com\/paypalme)\//i,'').replace(/[\/?#].*$/,'');
+const ppOk = n => /^[A-Za-z0-9]{1,40}$/.test(n||'');
+const ppLink = (n, amt) => ppOk(n) ? `https://www.paypal.com/paypalme/${n}/${amt.toFixed(2)}EUR` : null;
+const fmtDate = s => { try { return new Date(s*1000).toLocaleDateString('de-DE',{day:'numeric',month:'short'}); } catch(e) { return ''; } };
+const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
+const show = id => ['home','lv'].forEach(x => $('#'+x).classList.toggle('hide', x !== id));
+
+const ls = {
+  get(k, d){ try { const v = localStorage.getItem('wzn-'+k); return v === null ? d : JSON.parse(v); } catch(e) { return d; } },
+  set(k, v){ try { localStorage.setItem('wzn-'+k, JSON.stringify(v)); } catch(e) {} }
+};
+let tok = ls.get('token', null);
+if (!/^[a-f0-9]{32}$/.test(tok || '')) { tok = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2,'0')).join(''); ls.set('token', tok); }
+const hosted = () => ls.get('hosted', []);
+const adminFor = lid => (hosted().find(x => x.lid === lid) || {}).admin || '';
+
+async function api(action, data){
+  const r = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action, token: tok, ...data }) });
+  let j = null; try { j = await r.json(); } catch(e) {}
+  if (!r.ok || !j || j.error) { const e = new Error((j && j.error) || 'Server nicht erreichbar'); e.status = r.status; throw e; }
+  return j;
+}
+
+const baseUrl = () => location.origin + location.pathname;
+const shareUrl = lid => `${baseUrl()}?l=${lid}`;
+const cur = { lid:null, data:null, timer:null, busy:false };
+
+/* ---------- Home ---------- */
+function showHome(){
+  stopPoll(); cur.lid = null; show('home');
+  $('#nHost').value = $('#nHost').value || ls.get('name', '');
+  const h = hosted();
+  $('#myLists').innerHTML = h.length ? h.map(x => `<a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">${esc(fmtDate(x.created))}</span></a>`).join('') : '<div class="empty">Noch keine Liste erstellt.</div>';
+  const r = ls.get('recent', []).filter(x => !h.some(y => y.lid === x.lid));
+  $('#recentWrap').classList.toggle('hide', !r.length);
+  $('#recent').innerHTML = r.map(x => `<a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">öffnen →</span></a>`).join('');
+}
+document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', () => {
+  $('#totalWrap').classList.toggle('hide', document.querySelector('input[name=kind]:checked').value !== 'cook');
+}));
+$('#newForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const host = $('#nHost').value.trim(), title = $('#nTitle').value.trim();
+  const kind = document.querySelector('input[name=kind]:checked').value;
+  const tRaw = $('#nTotal').value.trim(), total = kind === 'cook' && tRaw ? parsePrice(tRaw) : null;
+  const paypal = ppName($('#nPP').value);
+  if (!host || !title) return toast('Bitte Name und Titel eingeben.');
+  if (kind === 'cook' && tRaw && isNaN(total)) return toast('Bitte einen Betrag wie 48,60 eingeben.');
+  if (paypal && !ppOk(paypal)) return toast('PayPal.me-Name: nur Buchstaben und Zahlen.');
+  $('#nBtn').disabled = true;
+  try {
+    const r = await api('create', { host, title, kind, total, paypal });
+    ls.set('name', host);
+    ls.set('hosted', [{ lid: r.lid, admin: r.admin, title, created: Math.floor(Date.now()/1000) }, ...hosted()].slice(0, 30));
+    $('#newForm').reset(); $('#totalWrap').classList.add('hide');
+    go(r.lid);
+  } catch(err) { toast(err.message); }
+  $('#nBtn').disabled = false;
+});
+
+/* ---------- Liste ---------- */
+const L = () => cur.data && cur.data.list;
+const orders = () => (cur.data && cur.data.orders) || [];
+const isHost = () => !!(cur.data && cur.data.isHost);
+const isCook = () => L() && L().kind === 'cook';
+const hasTotal = () => isCook() && typeof L().total === 'number' && L().total > 0;
+const qtyOf = o => Math.max(1, parseInt(o.qty, 10) || 1);
+const sumQty = () => orders().reduce((a, o) => a + qtyOf(o), 0);
+const priceOf = o => { if (!isCook()) return +o.price || 0; const q = sumQty(); return hasTotal() && q ? Math.round(L().total * qtyOf(o) / q * 100) / 100 : 0; };
+
+function go(lid){ history.pushState(null, '', lid ? `?l=${lid}` : baseUrl()); route(); }
+function stopPoll(){ clearInterval(cur.timer); cur.timer = null; }
+
+async function load(silent){
+  if (!cur.lid) return;
+  try {
+    const d = await api('get', { lid: cur.lid, admin: adminFor(cur.lid) });
+    if (cur.busy) return;
+    const first = !cur.data; cur.data = d;
+    if (first) firstRender();
+    render();
+  } catch(err) {
+    if (err.status === 404) { stopPoll(); $('#lvHead').innerHTML = '<h1>Liste nicht gefunden</h1><p class="mute">Der Link ist falsch oder die Liste wurde gelöscht.</p>'; ['#orderCard','#shareCard','#hostCard','#sumCard'].forEach(s => $(s).classList.add('hide')); }
+    else if (!silent) toast(err.message);
+  }
+}
+
+function openList(lid){
+  show('lv'); stopPoll();
+  cur.lid = lid; cur.data = null;
+  $('#lvHead').innerHTML = '<div class="empty">Liste wird geladen …</div>';
+  $('#rows').innerHTML = ''; $('#qr').innerHTML = '';
+  ['#shareCard','#hostCard','#sumCard','#cookNote'].forEach(s => $(s).classList.add('hide'));
+  $('#oName').value = ls.get('name', '');
+  load(false);
+  cur.timer = setInterval(() => { if (document.visibilityState === 'visible') load(true); }, 6000);
+}
+
+function firstRender(){
+  const l = L();
+  const r = ls.get('recent', []).filter(x => x.lid !== cur.lid); r.unshift({ lid: cur.lid, title: l.title }); ls.set('recent', r.slice(0, 10));
+  if (isHost()) {
+    ls.set('hosted', hosted().map(x => x.lid === cur.lid ? { ...x, title: l.title, created: l.created } : x));
+    const url = shareUrl(cur.lid);
+    $('#shareLink').textContent = url;
+    $('#adminLink').textContent = `${url}&k=${adminFor(cur.lid)}`;
+    try { new QRCode($('#qr'), { text:url, width:160, height:160, correctLevel: QRCode.CorrectLevel.M }); } catch(e) { $('#qr').classList.add('hide'); }
+  }
+}
+
+function render(){
+  const l = L(); if (!l) return;
+  const host = isHost(), cook = isCook();
+  $('#shareCard').classList.toggle('hide', !host);
+  $('#hostCard').classList.toggle('hide', !host);
+  $('#ofOrder').classList.toggle('hide', cook);
+  $('#ofCook').classList.toggle('hide', !cook);
+  $('#ofTitle').textContent = cook ? 'Ich esse mit' : 'Bestellung eintragen';
+  $('#orderCard').classList.toggle('hide', l.closed);
+  $('#totalForm').classList.toggle('hide', !(host && cook));
+  if (host && cook && document.activeElement !== $('#hTotal')) $('#hTotal').value = hasTotal() ? l.total.toFixed(2).replace('.', ',') : '';
+  $('#closeBtn').textContent = l.closed ? 'Liste wieder öffnen' : 'Liste schließen';
+
+  const os = orders(), q = sumQty();
+  const total = hasTotal() ? l.total : os.reduce((a, o) => a + priceOf(o), 0);
+  const paidSum = os.filter(o => o.paid).reduce((a, o) => a + priceOf(o), 0);
+  const pct = total > 0 ? Math.min(100, Math.round(paidSum / total * 100)) : 0;
+  $('#lvHead').innerHTML = `
+    <span class="kind">${cook ? 'Gekocht für alle' : 'Sammelbestellung'}${l.closed ? ' · geschlossen' : ''}</span>
+    <h1>${esc(l.title)}</h1>
+    <p class="mute">Ausgelegt von ${esc(host ? 'dir' : l.host)}${l.paypal ? ' · PayPal: ' + esc(l.paypal) : ''}</p>
+    <div class="tot">
+      <div><b>${esc(eur(total))}</b><span>gesamt · ${os.length} ${os.length === 1 ? 'Eintrag' : 'Einträge'}</span></div>
+      <div><b style="color:var(--ok)">${esc(eur(paidSum))}</b><span>bezahlt</span></div>
+      <div><b style="color:var(--red)">${esc(eur(Math.max(0, total - paidSum)))}</b><span>noch offen</span></div>
+    </div>
+    <div class="bar" role="img" aria-label="${pct} Prozent bezahlt"><i style="width:${pct}%"></i></div>`;
+
+  const cn = $('#cookNote');
+  cn.classList.toggle('hide', !cook);
+  if (cook) cn.textContent = !hasTotal()
+    ? (host ? 'Trag unten den Gesamtbetrag ein, sobald du eingekauft hast. Dann wird er auf alle Portionen aufgeteilt.' : 'Der Gesamtbetrag steht noch nicht fest. Er wird später auf alle Portionen aufgeteilt.')
+    : `${eur(l.total)} ÷ ${q} ${q === 1 ? 'Portion' : 'Portionen'} = ${eur(q ? l.total / q : 0)} pro Portion.` + (l.closed ? ' Die Liste ist geschlossen, die Beträge stehen fest.' : (host ? ' Schließ die Liste, wenn alle drin sind. Erst dann kann bezahlt werden.' : ' Bezahlt wird, sobald die Liste geschlossen ist, weil sich der Betrag mit jeder neuen Person ändert.'));
+
+  if (!cook) $('#itemList').innerHTML = [...new Map(os.map(o => [norm(o.item), o.item])).values()].map(v => `<option value="${esc(v)}"></option>`).join('');
+  renderSummary(host && !cook);
+
+  if (!os.length) { $('#rows').innerHTML = '<li class="empty">Noch niemand eingetragen.</li>'; return; }
+  $('#rows').innerHTML = os.map(o => {
+    const paid = !!o.paid, st = paid ? 'ok' : (o.reported ? 'rep' : 'open');
+    const label = o.byHost ? 'hat ausgelegt' : paid ? 'bezahlt' : o.reported ? 'sagt: bezahlt' : 'offen';
+    const price = priceOf(o), link = ppLink(l.paypal, price);
+    const payable = !cook || (l.closed && hasTotal());
+    let acts = '';
+    if (o.mine && !paid && payable) {
+      if (link && price > 0) acts += `<a class="btn pp sm" href="${esc(link)}" target="_blank" rel="noopener">Mit PayPal zahlen · ${esc(eur(price))}</a>`;
+      if (!o.reported) acts += `<button class="btn sm sec" data-act="report" data-id="${esc(o.id)}">Hab bezahlt</button>`;
+    }
+    if (host && !o.byHost) acts += `<button class="btn sm ${paid ? 'sec' : 'ok'}" data-act="togglePaid" data-id="${esc(o.id)}" data-val="${paid ? 0 : 1}">${paid ? 'Doch nicht bezahlt' : 'Bezahlt ✓'}</button>`;
+    if (host || (o.mine && !paid && !l.closed)) acts += `<button class="btn sm sec" data-act="del" data-id="${esc(o.id)}">Löschen</button>`;
+    return `<li class="it ${st}"><span class="st"></span>
+      <div><span class="who">${esc(o.name)}${o.mine ? ' <span class="mute small">(von dir eingetragen)</span>' : ''}</span><span class="pill ${st}">${label}</span>
+      <div class="what">${esc(o.item)}${o.note ? ' · ' + esc(o.note) : ''}</div></div>
+      <div class="pr">${cook && !hasTotal() ? '<span class="mute">folgt</span>' : esc(eur(price))}</div>
+      ${acts ? `<div class="acts">${acts}</div>` : ''}</li>`;
+  }).join('');
+}
+
+function groupOrders(){
+  const g = new Map();
+  orders().forEach(o => {
+    const k = norm(o.item); if (!k) return;
+    if (!g.has(k)) g.set(k, { item: o.item, n: 0, extras: new Map() });
+    const x = g.get(k); x.n++;
+    const e = String(o.note || '').trim();
+    if (e) { const ek = norm(e); const c = x.extras.get(ek) || { t: e, n: 0 }; c.n++; x.extras.set(ek, c); }
+  });
+  return [...g.values()].sort((a, b) => b.n - a.n || a.item.localeCompare(b.item, 'de'));
+}
+const extrasText = x => [...x.extras.values()].map(c => `${c.n}× ${c.t}`).join(', ');
+function renderSummary(on){
+  const groups = on ? groupOrders() : [];
+  $('#sumCard').classList.toggle('hide', !groups.length);
+  $('#sumRows').innerHTML = groups.map(x => `<li class="it sum"><div><span class="who">${esc(x.item)}</span>${x.extras.size ? `<div class="what">davon ${esc(extrasText(x))}</div>` : ''}</div><div class="pr">${x.n}×</div></li>`).join('');
+}
+
+$('#oItem').addEventListener('change', () => {
+  const m = orders().find(o => norm(o.item) === norm($('#oItem').value) && +o.price > 0);
+  if (m && !$('#oPrice').value.trim()) $('#oPrice').value = (+m.price).toFixed(2).replace('.', ',');
+});
+
+async function act(action, data, okMsg){
+  cur.busy = true;
+  try { const d = await api(action, { lid: cur.lid, admin: adminFor(cur.lid), ...data }); cur.data = d; cur.busy = false; render(); if (okMsg) toast(okMsg); return true; }
+  catch(err) { cur.busy = false; toast(err.message); return false; }
+}
+
+$('#orderForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const l = L(); if (!l || l.closed) return;
+  const name = $('#oName').value.trim();
+  if (!name) return toast('Bitte einen Namen eingeben.');
+  let data;
+  if (isCook()) data = { name, qty: Math.max(1, Math.min(10, parseInt($('#oQty').value, 10) || 1)), note: $('#oNote').value.trim() };
+  else {
+    const item = $('#oItem').value.trim().replace(/\s+/g, ' '), price = parsePrice($('#oPrice').value);
+    if (!item) return toast('Was möchtest du bestellen?');
+    if (isNaN(price)) return toast('Bitte einen Preis wie 7,50 eingeben.');
+    data = { name, item, price, note: $('#oExtra').value.trim() };
+  }
+  data.self = isHost() && norm(name) === norm(l.host);
+  $('#oBtn').disabled = true;
+  if (await act('add', data, 'Eingetragen')) {
+    if (!ls.get('name', '')) ls.set('name', name);
+    ['#oItem','#oPrice','#oExtra','#oNote'].forEach(s => $(s).value = ''); $('#oQty').value = 1;
+    $('#oName').value = ls.get('name', '');
+  }
+  $('#oBtn').disabled = false;
+});
+
+$('#totalForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('#hTotal').value.trim(), t = v ? parsePrice(v) : null;
+  if (v && isNaN(t)) return toast('Bitte einen Betrag wie 48,60 eingeben.');
+  $('#hTotal').blur();
+  await act('update', { total: t }, 'Gesamtbetrag gespeichert');
+});
+
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); toast('Kopiert'); }
+  catch(e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Kopiert'); } catch(x) { toast('Kopieren nicht möglich'); } t.remove(); }
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  if (a === 'home') { e.preventDefault(); return go(null); }
+  if (a === 'copyLink') return copy(shareUrl(cur.lid));
+  if (a === 'copyAdmin') return copy($('#adminLink').textContent);
+  if (a === 'copySum') return copy(`Bestellung „${L().title}“:\n` + groupOrders().map(x => `${x.n}× ${x.item}` + (x.extras.size ? ` (davon ${extrasText(x)})` : '')).join('\n'));
+  if (a === 'copyRemind') {
+    const open = orders().filter(o => !o.paid);
+    return copy(open.length ? `Noch offen für „${L().title}“:\n` + open.map(o => `• ${o.name}: ${eur(priceOf(o))}`).join('\n') + `\n\nBezahlen & abhaken: ${shareUrl(cur.lid)}` : `„${L().title}“ ist komplett bezahlt. Danke!`);
+  }
+  if (cur.busy) return;
+  if (a === 'report') return act('report', { oid: id }, 'Danke! Die auslegende Person bestätigt gleich.');
+  if (a === 'togglePaid') return act('paid', { oid: id, val: b.dataset.val === '1' }, b.dataset.val === '1' ? 'Als bezahlt markiert' : 'Wieder offen');
+  if (a === 'del') {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; return; }
+    return act('del', { oid: id }, 'Gelöscht');
+  }
+  if (a === 'toggleClose') return act('update', { closed: !L().closed });
+});
+
+function route(){
+  const p = new URLSearchParams(location.search);
+  const lid = p.get('l'), k = p.get('k');
+  if (lid && /^[a-z0-9]{10}$/.test(lid)) {
+    if (k && /^[a-f0-9]{24}$/.test(k)) {
+      ls.set('hosted', [{ lid, admin: k, title: 'Liste', created: Math.floor(Date.now()/1000) }, ...hosted().filter(x => x.lid !== lid)].slice(0, 30));
+      history.replaceState(null, '', `?l=${lid}`);
+    }
+    openList(lid);
+  } else showHome();
+}
+window.addEventListener('popstate', route);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cur.lid) load(true); });
+route();
+}
+</script>
+</body>
+</html>
