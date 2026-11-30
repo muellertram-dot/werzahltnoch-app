@@ -98,6 +98,26 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
 #selfAdd .btn{min-height:56px;font-size:19px;width:100%;margin-top:12px}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0 4px}
 .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+.mi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;font-size:16px;padding:10px 12px;min-height:56px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+.mi b{font-weight:500;line-height:1.25}.mi span{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mi.sel{border-color:var(--red);background:var(--redbg)}.mi.sel span{color:var(--red)}
+.mi.other{justify-content:center;color:var(--mute)}
+.shopline{display:flex;gap:8px;align-items:flex-end}.shopline select{flex:1}
+select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:46px}
+.svrow{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:8px;margin-bottom:8px}
+.svrow.it2{grid-template-columns:minmax(0,1fr) 92px 44px;padding:10px 0;border-bottom:1px dashed var(--line);margin:0}
+.svrow.it2 .svn{grid-column:1/-1}
+.svrow.it2 .svc{font-size:15px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-top:6px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;font:inherit;font-size:15px;font-weight:500;padding:8px 14px;min-height:42px;border-radius:99px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.svrow input{min-height:44px;padding:9px 10px}
+.svrow button{min-height:44px;border:1.5px solid var(--line);background:transparent;color:var(--mute);border-radius:8px;font-size:20px;cursor:pointer}
+.photo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer;margin-top:14px;min-height:96px}
+.photo b{font-size:17px}.photo span{font-size:14px;color:var(--mute)}
+.merge{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--repbg);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:15px}
 .hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
@@ -127,6 +147,14 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
         <label><input type="radio" name="kind" value="order" checked>Jeder bestellt was</label>
         <label><input type="radio" name="kind" value="cook">Ich koche für alle</label>
       </div>
+      <div id="shopWrap">
+        <label for="nShop">Wo bestellt ihr? (optional)</label>
+        <div class="shopline">
+          <select id="nShop"><option value="">– ohne Speisekarte –</option></select>
+          <button class="btn sec" type="button" data-act="shopEdit" id="nShopEdit">Bearbeiten</button>
+        </div>
+        <p class="small mute" style="margin-top:6px">Mit Laden wählen alle ihr Gericht nur noch aus, Preise inklusive. <button class="linkbtn" type="button" data-act="shopNew">+ Neuen Laden mit Speisekarte anlegen</button></p>
+      </div>
       <div id="totalWrap" class="hide">
         <label for="nTotal">Was hast du insgesamt ausgegeben? (€)</label>
         <input id="nTotal" inputmode="decimal" placeholder="z. B. 48,60 – geht auch später">
@@ -151,6 +179,34 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
     </div>
   </div>
   <div id="recentWrap" class="hide"><h2>Zuletzt geöffnet</h2><div class="card lists" id="recent"></div></div>
+</section>
+
+<section id="sv" class="hide">
+  <a href="./" class="back" data-act="svBack">← Zurück</a>
+  <div class="bon">
+    <span class="kind">Laden &amp; Speisekarte</span>
+    <h1 id="svTitle">Neuer Laden</h1>
+    <p class="mute">Einmal anlegen, dann können alle im Verein ihn bei neuen Listen auswählen.</p>
+  </div>
+  <div class="card">
+    <label for="svName">Name des Ladens</label>
+    <input id="svName" maxlength="60" placeholder="z. B. Bosporus Grill">
+    <label class="photo" for="svPhoto">
+      <b>Speisekarte fotografieren</b>
+      <span>Die Gerichte und Preise werden erkannt. Danach bitte kurz prüfen. Mehrere Fotos gehen auch.</span>
+    </label>
+    <input type="file" id="svPhoto" accept="image/*" class="hide">
+    <div class="note hide" id="svOcr" style="margin-top:12px"></div>
+    <h2>Gerichte</h2>
+    <p class="small mute" style="margin:0 0 6px">Je Gericht: Name, darunter Kategorie (z. B. Pizza, Döner, Getränke) und Preis. Die Kategorien werden beim Bestellen zu Reitern.</p>
+    <datalist id="svCats"></datalist>
+    <div id="svItems"></div>
+    <button class="btn sm sec" type="button" data-act="svAdd">+ Gericht</button>
+    <div class="acts">
+      <button class="btn" type="button" data-act="svSave" id="svSave">Laden speichern</button>
+      <button class="btn sec hide" type="button" data-act="svDelete" id="svDel">Laden löschen</button>
+    </div>
+  </div>
 </section>
 
 <section id="lv" class="hide">
@@ -193,6 +249,7 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
     <b>Zum Bestellen – gebündelt</b>
     <p class="small mute" style="margin:4px 0 10px">Nur für dich als Auslegende/r. So kannst du alles auf einmal bestellen.</p>
     <ul class="items" id="sumRows"></ul>
+    <div id="mergeBox"></div>
     <div class="acts"><button class="btn sm sec" data-act="copySum">Bestellung kopieren</button></div>
   </div>
 
@@ -205,14 +262,19 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
       <label for="oName">Name</label>
       <input id="oName" maxlength="40" required placeholder="Dein Name (oder der von jemand anderem)">
       <div id="ofOrder">
-        <div class="row2">
+        <div id="menuWrap" class="hide">
+          <label>Was möchtest du? <span class="mute" id="menuShop"></span></label>
+          <div class="tabs hide" id="menuTabs" role="tablist"></div>
+          <div class="menu" id="menuList"></div>
+        </div>
+        <div class="row2" id="freeItem">
           <div><label for="oItem">Was?</label><input id="oItem" maxlength="60" list="itemList" placeholder="z. B. Döner Kalb"></div>
           <div><label for="oPrice">Preis (€)</label><input id="oPrice" inputmode="decimal" placeholder="7,50"></div>
         </div>
         <datalist id="itemList"></datalist>
         <label for="oExtra">Sonderwunsch</label>
         <input id="oExtra" maxlength="60" placeholder="z. B. ohne Zwiebeln, scharf">
-        <p class="small mute" style="margin-top:6px">Tipp: Wähle beim Tippen einen schon bestellten Eintrag aus, dann wird gleich gebündelt und der Preis übernommen.</p>
+        <p class="small mute" style="margin-top:6px" id="freeTip">Tipp: Wähle beim Tippen einen schon bestellten Eintrag aus, dann wird gleich gebündelt und der Preis übernommen.</p>
       </div>
       <div class="acts"><button class="btn" type="submit" id="oBtn">Eintragen</button></div>
     </form>
@@ -233,6 +295,17 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
       <label for="hTotal">Gesamtbetrag, den du ausgegeben hast (€)</label>
       <div class="row2"><input id="hTotal" inputmode="decimal" placeholder="z. B. 48,60"><button class="btn" type="submit">Betrag speichern</button></div>
     </form>
+    <div id="hShopWrap" class="hide">
+      <label for="hShop">Laden / Speisekarte</label>
+      <div class="shopline">
+        <select id="hShop"><option value="">– ohne Speisekarte –</option></select>
+        <button class="btn sec" type="button" data-act="hShopApply">Übernehmen</button>
+      </div>
+      <p class="small mute" style="margin-top:6px">
+        <button class="linkbtn" type="button" data-act="hShopEdit" id="hShopEdit">Speisekarte bearbeiten</button> ·
+        <button class="linkbtn" type="button" data-act="hShopNew">+ Neuer Laden</button>
+      </p>
+    </div>
     <form id="ppForm" autocomplete="off">
       <label for="hPP">Dein PayPal (E-Mail oder PayPal.me-Name)</label>
       <div class="row2"><input id="hPP" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="leer = kein PayPal"><button class="btn sec" type="submit">Speichern</button></div>
@@ -296,7 +369,7 @@ const ppLink = (n, amt) => /^[A-Za-z0-9]{1,40}$/.test(n||'') ? `https://paypal.m
 const fmtDate = s => { try { return new Date(s*1000).toLocaleDateString('de-DE',{day:'numeric',month:'short'}); } catch(e) { return ''; } };
 const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
-const show = id => ['home','lv'].forEach(x => $('#'+x).classList.toggle('hide', x !== id));
+const show = id => ['home','lv','sv'].forEach(x => $('#'+x).classList.toggle('hide', x !== id));
 
 const ls = {
   get(k, d){ try { const v = localStorage.getItem('wzn-'+k); return v === null ? d : JSON.parse(v); } catch(e) { return d; } },
@@ -351,6 +424,7 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
 function showHome(){
   stopPoll(); cur.lid = null; show('home');
   $('#nHost').value = $('#nHost').value || ls.get('name', '');
+  loadShops();
   const h = hosted();
   renderMyLists(h, {});
   if (h.length) api('summary', { lists: h.slice(0, 20).map(x => ({ lid: x.lid, admin: x.admin })) }).then(r => {
@@ -363,7 +437,9 @@ function showHome(){
   $('#recent').innerHTML = r.map(x => `<div class="lrow"><a href="?l=${esc(x.lid)}"><b>${esc(x.title)}</b><span class="mute small">öffnen →</span></a><button class="btn sm sec" data-act="hideRecent" data-lid="${esc(x.lid)}" aria-label="Aus der Liste entfernen">Entfernen</button></div>`).join('');
 }
 document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', () => {
-  $('#totalWrap').classList.toggle('hide', document.querySelector('input[name=kind]:checked').value !== 'cook');
+  const cookSel = document.querySelector('input[name=kind]:checked').value === 'cook';
+  $('#totalWrap').classList.toggle('hide', !cookSel);
+  $('#shopWrap').classList.toggle('hide', cookSel);
 }));
 $('#newForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -376,14 +452,188 @@ $('#newForm').addEventListener('submit', async e => {
   if (paypal && !ppOk(paypal)) return toast('Bitte eine gültige E-Mail-Adresse oder einen PayPal.me-Namen eingeben.');
   $('#nBtn').disabled = true;
   try {
-    const r = await api('create', { host, title, kind, total, paypal });
+    const r = await api('create', { host, title, kind, total, paypal, shopId: kind === 'order' ? $('#nShop').value : '' });
     ls.set('name', host);
     ls.set('hosted', [{ lid: r.lid, admin: r.admin, title, created: Math.floor(Date.now()/1000) }, ...hosted()].slice(0, 30));
-    $('#newForm').reset(); $('#totalWrap').classList.add('hide');
+    $('#newForm').reset(); $('#totalWrap').classList.add('hide'); $('#shopWrap').classList.remove('hide');
     go(r.lid);
   } catch(err) { toast(err.message); }
   $('#nBtn').disabled = false;
 });
+
+/* ---------- Läden & Speisekarten ---------- */
+let shops = [], svId = null, svReturn = null;
+function fillShopSelect(selectId){
+  const sel = $('#nShop'), keep = selectId ?? sel.value;
+  sel.innerHTML = '<option value="">– ohne Speisekarte –</option>' + shops.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${x.items.length} Gerichte)</option>`).join('');
+  sel.value = shops.some(x => x.id === keep) ? keep : '';
+  $('#nShopEdit').classList.toggle('hide', !sel.value);
+}
+async function loadShops(selectId){
+  try { const r = await api('shops', {}); shops = r.shops || []; } catch(e) {}
+  fillShopSelect(selectId);
+  fillHostShop();
+}
+function fillHostShop(){
+  const sel = $('#hShop'); if (!sel || document.activeElement === sel) return;
+  const cur0 = L() && L().shop ? L().shop.id : '';
+  sel.innerHTML = '<option value="">– ohne Speisekarte –</option>' + shops.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${x.items.length} Gerichte)</option>`).join('');
+  sel.value = shops.some(x => x.id === cur0) ? cur0 : '';
+  $('#hShopEdit').classList.toggle('hide', !sel.value);
+}
+$('#nShop').addEventListener('change', () => $('#nShopEdit').classList.toggle('hide', !$('#nShop').value));
+$('#hShop').addEventListener('change', () => $('#hShopEdit').classList.toggle('hide', !$('#hShop').value));
+
+function svRow(it, after){
+  const d = document.createElement('div'); d.className = 'svrow it2';
+  d.innerHTML = '<input class="svn" maxlength="60" placeholder="Gericht, z. B. Döner Kalb"><input class="svc" maxlength="40" list="svCats" placeholder="Kategorie, z. B. Döner"><input class="svp" inputmode="decimal" placeholder="Preis"><button type="button" aria-label="Gericht entfernen" data-act="svDelRow">×</button>';
+  if (it) { d.querySelector('.svn').value = it.name; d.querySelector('.svc').value = it.cat || ''; d.querySelector('.svp').value = it.price != null ? Number(it.price).toFixed(2).replace('.', ',') : ''; d.dataset.id = it.id || ''; }
+  else { const last = [...document.querySelectorAll('#svItems .svc')].map(i => i.value.trim()).filter(Boolean).pop(); if (last) d.querySelector('.svc').value = last; }
+  $('#svItems').appendChild(d); svCatsUpdate(); return d;
+}
+function svCatsUpdate(){
+  const cats = [...new Set([...document.querySelectorAll('#svItems .svc')].map(i => i.value.trim()).filter(Boolean))];
+  $('#svCats').innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join('');
+}
+document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('svc')) svCatsUpdate(); });
+function openShop(id, fromList){
+  svReturn = fromList || null;
+  stopPoll(); cur.lid = null; show('sv'); window.scrollTo(0, 0);
+  const sh = shops.find(x => x.id === id) || null;
+  svId = sh ? sh.id : null;
+  $('#svTitle').textContent = sh ? sh.name : 'Neuer Laden';
+  $('#svName').value = sh ? sh.name : '';
+  $('#svItems').innerHTML = '';
+  (sh ? sh.items : []).forEach(svRow);
+  if (!sh) { svRow(); svRow(); }
+  $('#svDel').classList.toggle('hide', !sh);
+  $('#svDel').textContent = 'Laden löschen'; $('#svDel').dataset.sure = ''; $('#svDel').classList.add('sec');
+  $('#svSave').textContent = svReturn ? 'Speichern & in die Liste übernehmen' : 'Laden speichern';
+  $('#svOcr').classList.add('hide');
+}
+function svCollect(){
+  const items = [];
+  for (const r of document.querySelectorAll('#svItems .svrow')) {
+    const name = r.querySelector('.svn').value.trim(), pr = r.querySelector('.svp').value.trim();
+    if (!name && !pr) continue;
+    const price = parsePrice(pr);
+    if (!name || isNaN(price)) { r.querySelector(name ? '.svp' : '.svn').focus(); throw new Error(name ? `Preis bei „${name}“ fehlt oder ist ungültig.` : 'Bei einem Preis fehlt das Gericht.'); }
+    items.push({ id: r.dataset.id || undefined, name, price, cat: r.querySelector('.svc').value.trim().replace(/\s+/g, ' ') });
+  }
+  return items;
+}
+
+// Texterkennung läuft im Browser (Tesseract.js), es wird kein Foto hochgeladen.
+function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Texterkennung konnte nicht geladen werden. Bitte Internetverbindung prüfen.')); document.head.appendChild(s); }); }
+async function shrink(file, max){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.3)'; g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+const heading = l => l.length >= 3 && l.length <= 30 && !/\d/.test(l) && l.split(/\s+/).length <= 4 && /[a-zäöüß]{3}/i.test(l);
+const catName = l => { let c = l.replace(/[:\-–•·*]+\s*$/, '').replace(/^[\-–•·*]+\s*/, '').trim(); if (c === c.toUpperCase()) c = c.toLowerCase().replace(/(^|[\s&\-\/])([a-zäöüß])/g, (m, p, ch) => p + ch.toUpperCase()); return c.slice(0, 40); };
+function parseMenu(text){
+  const out = [], seen = new Set();
+  let pending = '', cat = '';
+  const priceRe = /(\d{1,3})\s?[,.]\s?(\d{2})\s*(?:€|eur|euro)?\s*$/i;
+  for (const raw of text.split(/\n/)) {
+    const l = raw.replace(/[|_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!l) continue;
+    const m = l.match(priceRe);
+    if (!m) {
+      if (pending && heading(pending)) cat = catName(pending);
+      pending = l.length < 60 && /[a-zäöüß]{3}/i.test(l) ? l : '';
+      continue;
+    }
+    let name = l.slice(0, m.index).replace(/\.{2,}|…+/g, ' ').replace(/^\s*(?:nr\.?\s*)?\d{1,3}\s*[.):]?\s+/i, '').replace(/[\s\-–:·•.]+$/, '').trim();
+    if (name.length < 3 && pending) name = pending;
+    else if (pending && heading(pending)) cat = catName(pending);
+    pending = '';
+    if (name.length < 3 || !/[a-zäöüß]{3}/i.test(name)) continue;
+    const price = Number(m[1] + '.' + m[2]);
+    if (!(price > 0 && price < 200)) continue;
+    name = name.slice(0, 60); const k = norm(name);
+    if (seen.has(k)) continue; seen.add(k);
+    out.push({ name, price, cat });
+  }
+  return out;
+}
+$('#svPhoto').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  const box = $('#svOcr'); box.classList.remove('hide'); box.textContent = 'Speisekarte wird gelesen … (beim ersten Mal kann das etwas dauern)';
+  try {
+    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    const img = await shrink(file, 2200);
+    const worker = await Tesseract.createWorker('deu', 1, { logger: m => { if (m.status === 'recognizing text') box.textContent = `Speisekarte wird gelesen … ${Math.round(m.progress * 100)} %`; } });
+    const { data } = await worker.recognize(img);
+    await worker.terminate();
+    const found = parseMenu(data.text || '');
+    if (!found.length) { box.textContent = 'Leider keine Gerichte mit Preisen erkannt. Tipp: Foto gerade von vorne, gut beleuchtet, nur die Speisekarte im Bild. Oder Gerichte unten von Hand eintragen.'; return; }
+    for (const r of [...document.querySelectorAll('#svItems .svrow')]) if (!r.querySelector('.svn').value.trim() && !r.querySelector('.svp').value.trim()) r.remove();
+    const have = new Set([...document.querySelectorAll('#svItems .svn')].map(i => norm(i.value)));
+    let n = 0; found.forEach(it => { if (!have.has(norm(it.name))) { svRow(it); n++; } });
+    box.textContent = `${n} Gerichte erkannt und unten eingefügt. Bitte Namen und Preise kurz prüfen – die Erkennung macht manchmal Fehler.`;
+  } catch(err) { box.textContent = (err && err.message) || 'Das hat nicht geklappt. Bitte Gerichte von Hand eintragen.'; }
+});
+
+/* ---------- Speisekarte in der Liste ---------- */
+let menuRendered = null, menuCat = null, menuSel = null;
+const menuCats = sh => [...new Set(sh.items.map(it => it.cat || ''))];
+function renderMenu(){
+  const l = L(), sh = l && l.shop;
+  const key = sh ? cur.lid + ':' + sh.id + ':' + JSON.stringify(sh.items).length + ':' + sh.name : '';
+  $('#menuWrap').classList.toggle('hide', !sh || isCook());
+  if (!sh || isCook()) { $('#freeItem').classList.remove('hide'); $('#freeTip').classList.remove('hide'); return; }
+  if (menuRendered === key) return;
+  menuRendered = key;
+  $('#menuShop').textContent = '· ' + sh.name;
+  const cats = menuCats(sh);
+  if (menuCat === null || !cats.includes(menuCat)) menuCat = cats[0];
+  drawMenu();
+  pickDish(null);
+}
+function drawMenu(){
+  const sh = L().shop, cats = menuCats(sh), tabs = cats.length > 1;
+  $('#menuTabs').classList.toggle('hide', !tabs);
+  $('#menuTabs').innerHTML = tabs ? cats.map(c => `<button type="button" class="tab${c === menuCat ? ' on' : ''}" data-act="menuTab" data-cat="${esc(c)}">${esc(c || 'Sonstiges')}</button>`).join('') : '';
+  $('#menuList').innerHTML = sh.items.map((it, i) => (!tabs || (it.cat || '') === menuCat) ? `<button type="button" class="mi${menuSel === i ? ' sel' : ''}" data-act="pickDish" data-i="${i}"><b>${esc(it.name)}</b><span>${esc(eur(it.price))}</span></button>` : '').join('')
+    + `<button type="button" class="mi other${menuSel === 'other' ? ' sel' : ''}" data-act="pickOther">Etwas anderes …</button>`;
+}
+function pickDish(i){
+  const sh = L() && L().shop;
+  menuSel = i;
+  document.querySelectorAll('#menuList .mi').forEach(b => b.classList.toggle('sel', b.dataset.i !== undefined && Number(b.dataset.i) === i));
+  const other = i === 'other';
+  document.querySelector('#menuList .other') && document.querySelector('#menuList .other').classList.toggle('sel', other);
+  $('#freeItem').classList.toggle('hide', !other);
+  $('#freeTip').classList.add('hide');
+  if (typeof i === 'number' && sh) { $('#oItem').value = sh.items[i].name; $('#oPrice').value = Number(sh.items[i].price).toFixed(2).replace('.', ','); }
+  else { $('#oItem').value = ''; $('#oPrice').value = ''; if (other) $('#oItem').focus(); }
+}
+
+/* ---------- Ähnliche Gerichte zusammenfassen ---------- */
+const letters = s => norm(s).replace(/[^a-zäöüß]/g, '');
+const words = s => norm(s).split(/[^a-zäöüß]+/).filter(w => w.length >= 3);
+function similar(a, b){
+  if (letters(a) === letters(b)) return true;
+  const wa = words(a), wb = words(b), la = letters(a), lb = letters(b);
+  if (wa.length >= 2 && wa.every(w => lb.includes(w))) return true;
+  if (wb.length >= 2 && wb.every(w => la.includes(w))) return true;
+  return false;
+}
+let mergeDismissed = new Set();
+function renderMerge(groups){
+  const sug = [];
+  for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+    const a = groups[i], b = groups[j], key = norm(a.item) + '|' + norm(b.item);
+    if (!mergeDismissed.has(key) && similar(a.item, b.item)) sug.push({ a, b, key });
+  }
+  $('#mergeBox').innerHTML = sug.slice(0, 5).map(x => `<div class="merge"><span>Gleiches Gericht? <b>${esc(x.a.item)}</b> (${x.a.n}×) und <b>${esc(x.b.item)}</b> (${x.b.n}×)</span>
+    <span class="acts" style="margin:0"><button class="btn sm ok" data-act="merge" data-from="${esc(x.b.item)}" data-to="${esc(x.a.item)}">Zusammenfassen</button><button class="btn sm sec" data-act="mergeNo" data-key="${esc(x.key)}">Nein</button></span></div>`).join('');
+}
 
 /* ---------- Liste ---------- */
 const L = () => cur.data && cur.data.list;
@@ -432,6 +682,7 @@ function wake(){
 ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, wake, { passive: true }));
 
 function openList(lid){
+  menuRendered = null; menuCat = null; menuSel = null; mergeDismissed = new Set();
   show('lv'); stopPoll();
   cur.lid = lid; cur.data = null;
   $('#lvHead').innerHTML = '<div class="empty">Liste wird geladen …</div>';
@@ -456,6 +707,7 @@ function firstRender(){
     $('#shareLink').textContent = url;
     $('#adminLink').textContent = `${url}&k=${adminFor(cur.lid)}`;
     $('#oName').value = ''; $('#oName').placeholder = 'Name der Person, dann Enter';
+    if (!isCook()) loadShops();
     try { new QRCode($('#qr'), { text:url, width:160, height:160, correctLevel: QRCode.CorrectLevel.M }); } catch(e) { $('#qr').classList.add('hide'); }
   }
 }
@@ -498,6 +750,8 @@ function render(){
   $('#totalForm').classList.toggle('hide', !(host && cook));
   if (host && cook && document.activeElement !== $('#hTotal')) $('#hTotal').value = hasTotal() ? l.total.toFixed(2).replace('.', ',') : '';
   if (host && document.activeElement !== $('#hPP')) $('#hPP').value = l.paypal || '';
+  $('#hShopWrap').classList.toggle('hide', !host || cook);
+  if (host && !cook) fillHostShop();
   $('#closeBtn').textContent = l.closed ? 'Liste wieder öffnen' : 'Liste schließen';
 
   const os = orders(), q = sumQty();
@@ -520,7 +774,7 @@ function render(){
   $('#lvHead').innerHTML = `
     <span class="kind">${cook ? 'Gekocht für alle' : 'Sammelbestellung'}${l.closed ? ' · geschlossen' : ''}</span>
     <h1>${esc(l.title)}</h1>
-    <p class="mute">Ausgelegt von ${esc(host ? 'dir' : l.host)}${l.paypal ? ' · PayPal: ' + esc(l.paypal) : ''}</p>
+    <p class="mute">${l.shop ? 'Bei ' + esc(l.shop.name) + ' · ' : ''}Ausgelegt von ${esc(host ? 'dir' : l.host)}${l.paypal ? ' · PayPal: ' + esc(l.paypal) : ''}</p>
     ${tot}`;
 
   const cn = $('#cookNote');
@@ -539,6 +793,7 @@ function render(){
   if (host) { $('#waShare').href = waUrl(shareText()); $('#waRemind').href = waUrl(remindText()); }
   renderPay();
 
+  renderMenu();
   if (!cook) $('#itemList').innerHTML = [...new Map(os.map(o => [norm(o.item), o.item])).values()].map(v => `<option value="${esc(v)}"></option>`).join('');
   renderSummary(host && !cook);
 
@@ -610,6 +865,7 @@ const extrasText = x => [...x.extras.values()].map(c => `${c.n}× ${c.t}`).join(
 function renderSummary(on){
   const groups = on ? groupOrders() : [];
   $('#sumCard').classList.toggle('hide', !groups.length);
+  renderMerge(groups);
   $('#sumRows').innerHTML = groups.map(x => `<li class="it sum"><div><span class="who">${esc(x.item)}</span>${x.extras.size ? `<div class="what">davon ${esc(extrasText(x))}</div>` : ''}</div><div class="pr">${x.n}×</div></li>`).join('');
 }
 
@@ -712,7 +968,7 @@ $('#orderForm').addEventListener('submit', async e => {
   if (isCook()) data = { name, qty: 1 };
   else {
     const item = $('#oItem').value.trim().replace(/\s+/g, ' '), price = parsePrice($('#oPrice').value);
-    if (!item) return toast('Was möchtest du bestellen?');
+    if (!item) return toast(L().shop ? 'Bitte oben ein Gericht antippen.' : 'Was möchtest du bestellen?');
     if (isNaN(price)) return toast('Bitte einen Preis wie 7,50 eingeben.');
     data = { name, item, price, note: $('#oExtra').value.trim() };
   }
@@ -720,6 +976,7 @@ $('#orderForm').addEventListener('submit', async e => {
   $('#oBtn').disabled = true;
   if (await act('add', data, 'Eingetragen')) {
     ['#oItem','#oPrice','#oExtra'].forEach(s => $(s).value = '');
+    if (L().shop) pickDish(null);
     if (isHost()) { $('#oName').value = ''; $('#oName').focus(); }
     else { if (!ls.get('name', '')) ls.set('name', name); $('#oName').value = ls.get('name', ''); }
   }
@@ -751,6 +1008,47 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, id = b.dataset.id;
   if (a === 'home') { e.preventDefault(); return go(null); }
+  if (a === 'shopNew') { await loadShops(); return openShop(null); }
+  if (a === 'shopEdit') { await loadShops(); return openShop($('#nShop').value); }
+  if (a === 'svBack') { e.preventDefault(); if (svReturn) { const r0 = svReturn; svReturn = null; history.replaceState(null, '', `?l=${r0}`); return openList(r0); } return showHome(); }
+  if (a === 'hShopApply') return act('update', { shopId: $('#hShop').value }, $('#hShop').value ? 'Speisekarte übernommen' : 'Speisekarte entfernt');
+  if (a === 'hShopEdit') { const id0 = $('#hShop').value; await loadShops(); return openShop(id0, cur.lid); }
+  if (a === 'hShopNew') { await loadShops(); return openShop(null, cur.lid); }
+  if (a === 'svAdd') { svRow().querySelector('.svn').focus(); return; }
+  if (a === 'svDelRow') { b.closest('.svrow').remove(); return; }
+  if (a === 'svSave') {
+    const name = $('#svName').value.trim();
+    if (!name) { $('#svName').focus(); return toast('Bitte den Namen des Ladens eingeben.'); }
+    let items; try { items = svCollect(); } catch(err) { return toast(err.message); }
+    if (!items.length) return toast('Bitte mindestens ein Gericht mit Preis eintragen.');
+    b.disabled = true;
+    try {
+      const r = await api('saveShop', { id: svId || undefined, name, items }); shops = r.shops || shops;
+      if (svReturn) {
+        const lid = svReturn; svReturn = null;
+        await api('update', { lid, admin: adminFor(lid), shopId: r.id });
+        history.replaceState(null, '', `?l=${lid}`); openList(lid); toast('Gespeichert und in die Liste übernommen');
+      } else {
+        toast('Laden gespeichert'); showHome(); fillShopSelect(r.id); document.querySelector('input[name=kind][value=order]').checked = true; $('#totalWrap').classList.add('hide'); $('#shopWrap').classList.remove('hide');
+      }
+    } catch(err) { toast(err.message); }
+    b.disabled = false; return;
+  }
+  if (a === 'svDelete') {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; b.classList.remove('sec'); return; }
+    try {
+      const r = await api('deleteShop', { id: svId }); shops = r.shops || []; toast('Laden gelöscht');
+      if (svReturn) { const lid = svReturn; svReturn = null; history.replaceState(null, '', `?l=${lid}`); openList(lid); }
+      else { showHome(); fillShopSelect(''); }
+    }
+    catch(err) { toast(err.message); }
+    return;
+  }
+  if (a === 'menuTab') { menuCat = b.dataset.cat; drawMenu(); b.scrollIntoView && document.querySelector('#menuTabs .tab.on').scrollIntoView({ inline: 'nearest', block: 'nearest' }); return; }
+  if (a === 'pickDish') return pickDish(Number(b.dataset.i));
+  if (a === 'pickOther') return pickDish('other');
+  if (a === 'mergeNo') { mergeDismissed.add(b.dataset.key); return renderSummary(true); }
+  if (a === 'merge') return act('renameItem', { from: b.dataset.from, to: b.dataset.to }, 'Zusammengefasst');
   if (a === 'pay') {
     const o = orders().find(x => x.id === id); if (!o) return;
     const mail = isMail(L().paypal);

@@ -86,3 +86,14 @@ App auf dem Startbildschirm
 ---------------------------
 Auf der Startseite der App steht eine kurze Anleitung (iPhone: Teilen -> „Zum
 Home-Bildschirm“, Android: Menü -> „App installieren“).
+
+Läden & Speisekarten
+--------------------
+Beim Erstellen einer Döner-Liste kann man einen Laden wählen oder neu anlegen
+(„+ Neuen Laden mit Speisekarte anlegen“). Gerichte und Preise lassen sich von Hand
+eintragen oder per Foto der Speisekarte erkennen; das Ergebnis bitte kurz prüfen.
+Gespeicherte Läden können alle im Verein auswählen, bearbeiten und löschen.
+Die Speisekarte wird beim Erstellen einer Liste in die Liste kopiert. Unter
+„Verwaltung“ kann die auslegende Person den Laden einer Liste nachträglich wählen,
+wechseln oder die Speisekarte bearbeiten – die Änderung wird dann in die Liste
+übernommen.
