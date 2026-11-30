@@ -196,6 +196,12 @@ select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px sol
       <span>Die Gerichte und Preise werden erkannt. Danach bitte kurz prüfen. Mehrere Fotos gehen auch.</span>
     </label>
     <input type="file" id="svPhoto" accept="image/*" class="hide">
+    <details style="margin-top:10px">
+      <summary>Oder Speisekarte als Text einfügen</summary>
+      <p class="small mute" style="margin:4px 0 6px">Eine Zeile pro Gericht mit Preis am Ende, z. B. „Margherita 8,50“. Zeilen ohne Preis (z. B. „Pizza“) werden zur Kategorie für die Gerichte darunter.</p>
+      <textarea id="svText" maxlength="20000" placeholder="Pizza&#10;Margherita 8,50&#10;Salami 9,50&#10;Döner&#10;Dönertasche 6,50"></textarea>
+      <div class="acts"><button class="btn sm" type="button" data-act="svPaste">Gerichte übernehmen</button></div>
+    </details>
     <div class="note hide" id="svOcr" style="margin-top:12px"></div>
     <h2>Gerichte</h2>
     <p class="small mute" style="margin:0 0 6px">Je Gericht: Name, darunter Kategorie (z. B. Pizza, Döner, Getränke) und Preis. Die Kategorien werden beim Bestellen zu Reitern.</p>
@@ -530,6 +536,12 @@ async function shrink(file, max){
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.3)'; g.drawImage(bmp, 0, 0, c.width, c.height);
+  try {
+    // Helle Schrift auf dunklem Grund (Tafel, schwarze Karte) umdrehen – das liest die Erkennung viel besser.
+    const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+    let sum = 0; for (let i = 0; i < px.length; i += 16) sum += px[i];
+    if (sum / (px.length / 16) < 110) { for (let i = 0; i < px.length; i += 4) { px[i] = 255 - px[i]; px[i+1] = 255 - px[i+1]; px[i+2] = 255 - px[i+2]; } g.putImageData(d, 0, 0); }
+  } catch(e) {}
   return c;
 }
 const heading = l => l.length >= 3 && l.length <= 30 && !/\d/.test(l) && l.split(/\s+/).length <= 4 && /[a-zäöüß]{3}/i.test(l);
@@ -560,6 +572,12 @@ function parseMenu(text){
   }
   return out;
 }
+function svInsert(found){
+  for (const r of [...document.querySelectorAll('#svItems .svrow')]) if (!r.querySelector('.svn').value.trim() && !r.querySelector('.svp').value.trim()) r.remove();
+  const have = new Set([...document.querySelectorAll('#svItems .svn')].map(i => norm(i.value)));
+  let n = 0; found.forEach(it => { if (!have.has(norm(it.name))) { svRow(it); have.add(norm(it.name)); n++; } });
+  return n;
+}
 $('#svPhoto').addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -571,10 +589,8 @@ $('#svPhoto').addEventListener('change', async e => {
     const { data } = await worker.recognize(img);
     await worker.terminate();
     const found = parseMenu(data.text || '');
-    if (!found.length) { box.textContent = 'Leider keine Gerichte mit Preisen erkannt. Tipp: Foto gerade von vorne, gut beleuchtet, nur die Speisekarte im Bild. Oder Gerichte unten von Hand eintragen.'; return; }
-    for (const r of [...document.querySelectorAll('#svItems .svrow')]) if (!r.querySelector('.svn').value.trim() && !r.querySelector('.svp').value.trim()) r.remove();
-    const have = new Set([...document.querySelectorAll('#svItems .svn')].map(i => norm(i.value)));
-    let n = 0; found.forEach(it => { if (!have.has(norm(it.name))) { svRow(it); n++; } });
+    if (!found.length) { box.textContent = 'Leider keine Gerichte mit Preisen erkannt. Tipp: Foto gerade von vorne, gut beleuchtet, nur eine Spalte der Karte im Bild. Oder die Karte als Text einfügen bzw. Gerichte von Hand eintragen.'; return; }
+    const n = svInsert(found);
     box.textContent = `${n} Gerichte erkannt und unten eingefügt. Bitte Namen und Preise kurz prüfen – die Erkennung macht manchmal Fehler.`;
   } catch(err) { box.textContent = (err && err.message) || 'Das hat nicht geklappt. Bitte Gerichte von Hand eintragen.'; }
 });
@@ -1014,6 +1030,14 @@ document.addEventListener('click', async e => {
   if (a === 'hShopApply') return act('update', { shopId: $('#hShop').value }, $('#hShop').value ? 'Speisekarte übernommen' : 'Speisekarte entfernt');
   if (a === 'hShopEdit') { const id0 = $('#hShop').value; await loadShops(); return openShop(id0, cur.lid); }
   if (a === 'hShopNew') { await loadShops(); return openShop(null, cur.lid); }
+  if (a === 'svPaste') {
+    const found = parseMenu($('#svText').value || '');
+    if (!found.length) return toast('Keine Gerichte mit Preis gefunden. Format: „Margherita 8,50“.');
+    const n = svInsert(found); $('#svText').value = '';
+    b.closest('details').open = false;
+    const box = $('#svOcr'); box.classList.remove('hide'); box.textContent = `${n} Gerichte übernommen. Bitte kurz prüfen und dann speichern.`;
+    return;
+  }
   if (a === 'svAdd') { svRow().querySelector('.svn').focus(); return; }
   if (a === 'svDelRow') { b.closest('.svrow').remove(); return; }
   if (a === 'svSave') {
