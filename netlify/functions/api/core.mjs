@@ -20,7 +20,7 @@ function money(v) {
 }
 function token(t) { if (!/^[a-f0-9]{32}$/.test(String(t ?? ''))) fail('Ungültige Geräte-ID'); return t; }
 function lidOf(v) { const l = String(v ?? ''); if (!/^[a-z0-9]{10}$/.test(l)) fail('Liste nicht gefunden', 404); return l; }
-function pp(v) { const s = str(v, 40); if (s && !/^[A-Za-z0-9]{1,40}$/.test(s)) fail('PayPal.me-Name: nur Buchstaben und Zahlen'); return s; }
+function pp(v) { const s = str(v, 80); if (s && !/^[A-Za-z0-9]{1,40}$/.test(s) && !/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(s)) fail('Bitte eine gültige E-Mail-Adresse oder einen PayPal.me-Namen eingeben'); return s; }
 
 const listKey = l => `list/${l}`;
 const orderKey = (l, o) => `order/${l}/${o}`;

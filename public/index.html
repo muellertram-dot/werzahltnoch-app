@@ -92,6 +92,12 @@ footer{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:14px
 footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
 .who-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .who-pick .btn{min-height:48px;font-size:16px;padding:10px 18px}
+#selfAdd{border:2px solid var(--red)}
+#selfAdd h3{font-size:22px;margin:0 0 4px;line-height:1.2}
+#selfAdd input{font-size:20px;min-height:56px}
+#selfAdd .btn{min-height:56px;font-size:19px;width:100%;margin-top:12px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:16px 0 4px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .hide{display:none!important}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
@@ -126,9 +132,9 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
         <input id="nTotal" inputmode="decimal" placeholder="z. B. 48,60 – geht auch später">
         <p class="small mute" style="margin-top:6px">Der Betrag wird am Ende durch alle Portionen geteilt. Trag dich selbst auch ein, wenn du mitisst.</p>
       </div>
-      <label for="nPP">Dein PayPal.me-Name</label>
-      <input id="nPP" maxlength="80" placeholder="z. B. maxmustermann (aus paypal.me/maxmustermann)">
-      <p class="small mute" style="margin-top:6px">Optional. Damit bekommt jeder einen Bezahl-Knopf mit dem richtigen Betrag.</p>
+      <label for="nPP">Dein PayPal: E-Mail-Adresse oder PayPal.me-Name</label>
+      <input id="nPP" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. max@beispiel.de oder maxmustermann">
+      <p class="small mute" style="margin-top:6px">Optional. Mit PayPal.me-Name öffnet sich PayPal gleich mit dem richtigen Betrag. Mit E-Mail-Adresse wird sie beim Bezahlen kopiert und man gibt Betrag und Adresse in PayPal selbst ein. Deinen PayPal.me-Namen findest oder erstellst du in der PayPal-App unter Profil → PayPal.me.</p>
       <div class="acts"><button class="btn" type="submit" id="nBtn">Liste erstellen</button></div>
     </form>
   </div>
@@ -153,6 +159,16 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
   <div class="bon" id="lvHead"><div class="empty">Liste wird geladen …</div></div>
 
   <div class="card paycard hide" id="payCard"></div>
+
+  <div class="card hide" id="selfAdd">
+    <h3 id="saTitle">Isst du mit?</h3>
+    <p class="small mute" id="saText" style="margin:0 0 10px">Schreib deinen Namen hin und tipp auf „Ich esse mit“.</p>
+    <form id="saForm" autocomplete="off">
+      <label for="saName" class="hide">Dein Name</label>
+      <input id="saName" maxlength="40" placeholder="Dein Name" enterkeyhint="done">
+      <button class="btn" type="submit" id="saBtn">Ich esse mit</button>
+    </form>
+  </div>
 
   <div class="card hide" id="shareCard">
     <div class="share">
@@ -217,6 +233,10 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
       <label for="hTotal">Gesamtbetrag, den du ausgegeben hast (€)</label>
       <div class="row2"><input id="hTotal" inputmode="decimal" placeholder="z. B. 48,60"><button class="btn" type="submit">Betrag speichern</button></div>
     </form>
+    <form id="ppForm" autocomplete="off">
+      <label for="hPP">Dein PayPal (E-Mail oder PayPal.me-Name)</label>
+      <div class="row2"><input id="hPP" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="leer = kein PayPal"><button class="btn sec" type="submit">Speichern</button></div>
+    </form>
     <div class="acts"><button class="btn sec" data-act="toggleClose" id="closeBtn">Liste schließen</button></div>
     <details style="margin-top:14px">
       <summary>Auf einem anderen Gerät verwalten</summary>
@@ -239,6 +259,7 @@ footer a{color:var(--mute);min-height:44px;display:inline-flex;align-items:cente
     <input id="dupNew" maxlength="40">
     <div class="acts">
       <button class="btn" type="submit">Übernehmen</button>
+      <button class="btn ok hide" type="button" data-dup="claim" id="dupClaim">Das bin ich – ich stehe schon drauf</button>
       <button class="btn sec" type="button" data-dup="same">Gleiche Person, nochmal eintragen</button>
       <button class="btn sec" type="button" data-dup="skip">Diesen Namen weglassen</button>
     </div>
@@ -267,9 +288,11 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur = n => (Math.round((+n||0)*100)/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const parsePrice = s => { const t = String(s||'').trim().replace(/\s|€/g,'').replace(',', '.'); return /^\d+(\.\d{0,2})?$/.test(t) ? Math.round(parseFloat(t)*100)/100 : NaN; };
-const ppName = s => String(s||'').trim().replace(/^https?:\/\//i,'').replace(/^(www\.)?(paypal\.me|paypal\.com\/paypalme)\//i,'').replace(/[\/?#].*$/,'');
-const ppOk = n => /^[A-Za-z0-9]{1,40}$/.test(n||'');
-const ppLink = (n, amt) => ppOk(n) ? `https://www.paypal.com/paypalme/${n}/${amt.toFixed(2)}EUR` : null;
+const isMail = s => /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(s||'') && String(s).length <= 80;
+const ppName = s => { const t = String(s||'').trim(); return isMail(t) ? t.toLowerCase() : t.replace(/^https?:\/\//i,'').replace(/^(www\.)?(paypal\.me|paypal\.com\/paypalme)\//i,'').replace(/[\/?#].*$/,''); };
+const ppOk = n => /^[A-Za-z0-9]{1,40}$/.test(n||'') || isMail(n);
+// Ohne Währung im Link: sonst kommt in der PayPal-App kein Betrag an. Standard ist die Währung des Empfängers (EUR).
+const ppLink = (n, amt) => /^[A-Za-z0-9]{1,40}$/.test(n||'') ? `https://paypal.me/${n}/${amt.toFixed(2)}` : isMail(n) ? 'https://www.paypal.com/myaccount/transfer/homepage/pay' : null;
 const fmtDate = s => { try { return new Date(s*1000).toLocaleDateString('de-DE',{day:'numeric',month:'short'}); } catch(e) { return ''; } };
 const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
@@ -350,7 +373,7 @@ $('#newForm').addEventListener('submit', async e => {
   const paypal = ppName($('#nPP').value);
   if (!host || !title) return toast('Bitte Name und Titel eingeben.');
   if (kind === 'cook' && tRaw && isNaN(total)) return toast('Bitte einen Betrag wie 48,60 eingeben.');
-  if (paypal && !ppOk(paypal)) return toast('PayPal.me-Name: nur Buchstaben und Zahlen.');
+  if (paypal && !ppOk(paypal)) return toast('Bitte eine gültige E-Mail-Adresse oder einen PayPal.me-Namen eingeben.');
   $('#nBtn').disabled = true;
   try {
     const r = await api('create', { host, title, kind, total, paypal });
@@ -463,9 +486,18 @@ function render(){
   $('#selfBtn').textContent = `+ Mich selbst eintragen (${l.host})`;
   $('#multiWrap').classList.toggle('hide', !(host && cook));
   $('#selfWrap').style.marginBottom = host && cook ? '4px' : '';
-  $('#orderCard').classList.toggle('hide', l.closed);
+  const guestCook = !host && cook;
+  $('#orderCard').classList.toggle('hide', l.closed || guestCook);
+  const onList = !host && myRows().length > 0;
+  $('#selfAdd').classList.toggle('hide', !guestCook || l.closed || onList);
+  if (guestCook && !l.closed && !onList) {
+    const others = orders().some(o => !o.byHost && !o.paid);
+    $('#saTitle').textContent = others ? 'Du stehst noch nicht drauf?' : 'Isst du mit?';
+    if (!$('#saName').value && document.activeElement !== $('#saName')) $('#saName').value = ls.get('name', '');
+  }
   $('#totalForm').classList.toggle('hide', !(host && cook));
   if (host && cook && document.activeElement !== $('#hTotal')) $('#hTotal').value = hasTotal() ? l.total.toFixed(2).replace('.', ',') : '';
+  if (host && document.activeElement !== $('#hPP')) $('#hPP').value = l.paypal || '';
   $('#closeBtn').textContent = l.closed ? 'Liste wieder öffnen' : 'Liste schließen';
 
   const os = orders(), q = sumQty();
@@ -537,7 +569,7 @@ function renderPay(){
     c.classList.toggle('hide', !cand.length);
     c.classList.remove('done');
     if (cand.length) c.innerHTML = `<b style="font-size:20px">Wer bist du?</b>
-      <p class="small mute" style="margin:4px 0 0">Tipp auf deinen Namen. Dann siehst du deinen Betrag und kannst direkt bezahlen.${L().closed ? '' : ' Nicht dabei? Dann trag dich unten ein.'}</p>
+      <p class="small mute" style="margin:4px 0 0">Tipp auf deinen Namen. Dann siehst du deinen Betrag und kannst direkt bezahlen.${L().closed || isCook() ? '' : ' Nicht dabei? Dann trag dich unten ein.'}</p>
       <div class="who-pick">${cand.map(o => `<button class="btn sec" data-act="claim" data-id="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>`;
     return;
   }
@@ -555,7 +587,10 @@ function renderPay(){
       if (!o.reported) a += `<button class="btn sec" data-act="report" data-id="${esc(o.id)}">Hab bezahlt</button>`;
     }
     const st = o.paid ? '<span class="pill ok">bezahlt</span>' : o.reported ? '<span class="pill rep">wartet auf Bestätigung</span>' : '';
-    const note = !o.paid && fin && link && p > 0 ? `<div class="ppnote">Schreib in PayPal als Nachricht: <b>${esc(ppNote(o))}</b><br><span class="mute">Wird beim Tippen auf „Mit PayPal zahlen“ automatisch kopiert – in PayPal nur noch einfügen.</span></div>` : '';
+    const mail = isMail(l.paypal);
+    const note = !o.paid && fin && link && p > 0 ? (mail
+      ? `<div class="ppnote">So geht's: Auf „Mit PayPal zahlen“ tippen – die Adresse <b>${esc(l.paypal)}</b> wird kopiert. In PayPal „Senden“ wählen, Adresse einfügen, <b>${esc(eur(p))}</b> eingeben, <b>„Freunde und Familie“</b> wählen und als Nachricht <b>${esc(ppNote(o))}</b> schreiben.</div>`
+      : `<div class="ppnote">Schreib in PayPal als Nachricht: <b>${esc(ppNote(o))}</b> – wird beim Tippen automatisch kopiert. Bitte <b>„Freunde und Familie“</b> wählen, sonst zieht PayPal ${esc(l.host)} Gebühren ab.</div>`) : '';
     return `<div class="payrow"><div style="flex:1 1 220px"><div><b>${esc(o.name)}</b>${st}</div><div class="big">${fin ? esc(eur(p)) : '<span class="pending" style="font-size:18px">Preis folgt</span>'}</div><div class="small mute">${esc(o.item)}${o.note ? ' · ' + esc(o.note) : ''}</div>${note}</div>${a ? `<div class="acts" style="margin:0">${a}</div>` : ''}</div>`;
   }).join('') + (rows.some(o => !o.mine) ? '<button class="linkbtn" data-act="unclaim">Das bin nicht ich</button>' : '');
 }
@@ -583,13 +618,35 @@ $('#oItem').addEventListener('change', () => {
   if (m && !$('#oPrice').value.trim()) $('#oPrice').value = (+m.price).toFixed(2).replace('.', ',');
 });
 
+/* ---------- Schnell selbst eintragen (Koch-Listen) ---------- */
+$('#saForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  let name = $('#saName').value.trim().replace(/\s+/g, ' ');
+  if (!name) { $('#saName').focus(); return toast('Bitte deinen Namen eingeben.'); }
+  $('#saName').blur();
+  const ex = orders().find(o => norm(o.name) === norm(name) && !o.byHost);
+  if (ex) {
+    const r = await askDup(name, null, true);
+    if (r.action === 'skip') return;
+    if (r.action === 'claim') { ls.set(claimKey(), [ex.id]); ls.set('name', ex.name); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (r.action === 'rename') name = r.newName;
+    if (r.action === 'rename' && orders().some(o => norm(o.name) === norm(name))) return toast('Den Namen gibt es auch schon. Bitte noch genauer.');
+  }
+  $('#saBtn').disabled = true;
+  if (await act('add', { name, qty: 1 }, 'Du bist eingetragen')) { ls.set('name', name); $('#saName').value = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  $('#saBtn').disabled = false;
+});
+
 /* ---------- Doppelte Namen ---------- */
 let dupResolve = null;
-function askDup(name, oldName){
+function askDup(name, oldName, claim){
   $('#dupTitle').textContent = `„${name}“ ist schon eingetragen`;
-  $('#dupText').textContent = oldName !== null
+  $('#dupText').textContent = claim
+    ? `Bist du das? Dann tipp auf den grünen Knopf. Wenn nicht, ergänze deinen Namen (z. B. Nachnamen) und tipp auf „Übernehmen“.`
+    : oldName !== null
     ? `Welcher ${name} ist gemeint? Ergänze z. B. Nachnamen oder Anfangsbuchstaben, damit man die beiden unterscheiden kann.`
     : `Welcher ${name} ist gemeint? Ergänze z. B. Nachnamen oder Anfangsbuchstaben.`;
+  $('#dupClaim').classList.toggle('hide', !claim);
   $('#dupOldWrap').classList.toggle('hide', oldName === null);
   $('#dupOld').value = oldName ?? '';
   $('#dupNew').value = name + ' ';
@@ -669,6 +726,14 @@ $('#orderForm').addEventListener('submit', async e => {
   $('#oBtn').disabled = false;
 });
 
+$('#ppForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = ppName($('#hPP').value);
+  if (v && !ppOk(v)) return toast('Bitte eine gültige E-Mail-Adresse oder einen PayPal.me-Namen eingeben.');
+  $('#hPP').blur();
+  await act('update', { paypal: v }, 'PayPal gespeichert');
+});
+
 $('#totalForm').addEventListener('submit', async e => {
   e.preventDefault();
   const v = $('#hTotal').value.trim(), t = v ? parsePrice(v) : null;
@@ -688,7 +753,9 @@ document.addEventListener('click', async e => {
   if (a === 'home') { e.preventDefault(); return go(null); }
   if (a === 'pay') {
     const o = orders().find(x => x.id === id); if (!o) return;
-    try { navigator.clipboard.writeText(ppNote(o)).catch(() => {}); } catch(err) {}
+    const mail = isMail(L().paypal);
+    try { navigator.clipboard.writeText(mail ? L().paypal : ppNote(o)).catch(() => {}); } catch(err) {}
+    toast(mail ? 'E-Mail-Adresse kopiert – in PayPal einfügen' : 'Nachricht kopiert – in PayPal einfügen');
     pendingPay = { id, name: o.name, amount: priceOf(o), at: Date.now() };
     clearTimeout(payTimer); payTimer = setTimeout(askPaid, 6000);
     return; // Link öffnet PayPal normal
